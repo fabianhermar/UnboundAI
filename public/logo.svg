@@ -1,0 +1,38 @@
+<svg width="256" height="256" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg-obsidian" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#171A22" />
+      <stop offset="100%" stop-color="#070709" />
+    </radialGradient>
+    <linearGradient id="gold" x1="12" y1="10" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF0DA" />
+      <stop offset="38%" stop-color="#DEC08A" />
+      <stop offset="72%" stop-color="#B89154" />
+      <stop offset="100%" stop-color="#7C5C2C" />
+    </linearGradient>
+    <linearGradient id="silver" x1="8" y1="8" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#A1A1AA" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.18" />
+    </linearGradient>
+    <linearGradient id="spark" x1="32" y1="7" x2="32" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="65%" stop-color="#F8EBD0" />
+      <stop offset="100%" stop-color="#D6B47C" />
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#E6C994" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#D6B47C" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#D6B47C" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="16" fill="url(#bg-obsidian)" />
+  <circle cx="32" cy="30" r="28" fill="url(#aura)" />
+  <path d="M 15.2 14.8 A 24.5 24.5 0 1 0 48.8 14.8" stroke="url(#silver)" stroke-width="1.6" stroke-linecap="round" />
+  <path d="M 17 20 C 17 36.5 22.5 47.5 32 51.5 C 25.8 45.2 23.2 35.8 23.2 23.5 L 17 20 Z" fill="url(#gold)" />
+  <path d="M 47 20 C 47 36.5 41.5 47.5 32 51.5 C 38.2 45.2 40.8 35.8 40.8 23.5 L 47 20 Z" fill="url(#gold)" />
+  <path d="M 21.5 28.5 C 22.8 39.2 26.8 46 32 49 C 37.2 46 41.2 39.2 42.5 28.5" stroke="#FAF0DA" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 32 8 C 33.1 16.2 35.8 18.9 44 20 C 35.8 21.1 33.1 23.8 32 32 C 30.9 23.8 28.2 21.1 20 20 C 28.2 18.9 30.9 16.2 32 8 Z" fill="url(#spark)" />
+  <circle cx="32" cy="20" r="1.8" fill="#FFFFFF" />
+</svg>

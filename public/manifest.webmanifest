@@ -1,0 +1,18 @@
+{
+  "name": "UnboundAI — Tus ideas, sin restricciones",
+  "short_name": "UnboundAI",
+  "description": "Plataforma de IA privada local-first con Modo Agente, chat sin censura, búsqueda web, imágenes, video y voz.",
+  "start_url": "/chat",
+  "display": "standalone",
+  "background_color": "#070709",
+  "theme_color": "#d6b47c",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
