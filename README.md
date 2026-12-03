@@ -1,16 +1,39 @@
 <div align="center">
 
-# ✦ UnboundAI
+<br />
 
-**Workspace multimodal de IA sin restricciones innecesarias, local-first y con arquitectura Zero-Retention.**
+<a href="#recorrido-visual">
+  <img src="public/logo.svg" alt="UnboundAI Logo" width="112" height="112" />
+</a>
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.3-20232A?style=flat-square&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2F%20OpenNext-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/workers/)
-[![Privacy](https://img.shields.io/badge/Privacidad-Local--First%20%C2%B7%200%20KB%20Log-D6B47C?style=flat-square)](#arquitectura-de-privacidad)
+# UnboundAI
 
-*Sin bases de datos de prompts. Sin moderadores ocultos. Tus chats, galería, personajes y claves BYOK viven únicamente en tu dispositivo.*
+### **Tus ideas, sin restricciones.**
+*Workspace multimodal de IA local-first, arquitectura Zero-Retention (0 KB en servidor) y seguridad de grado producción.*
+
+<p>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.5-050507?style=for-the-badge&logo=next.js&logoColor=FAF0DA" alt="Next.js 16.5" /></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.3-050507?style=for-the-badge&logo=react&logoColor=DEC08A" alt="React 19.3" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-7.0-050507?style=for-the-badge&logo=typescript&logoColor=DEC08A" alt="TypeScript" /></a>
+  <a href="https://developers.cloudflare.com/workers/"><img src="https://img.shields.io/badge/Cloudflare-Workers%20%2F%20OpenNext-050507?style=for-the-badge&logo=cloudflare&logoColor=F38020" alt="Cloudflare Workers" /></a>
+  <a href="#arquitectura-de-privacidad"><img src="https://img.shields.io/badge/Privacidad-0%20KB%20Server%20Log-7C5C2C?style=for-the-badge" alt="Zero Retention" /></a>
+</p>
+
+<p>
+  <a href="#recorrido-visual"><strong>Recorrido Visual</strong></a> ·
+  <a href="#capacidades-principales"><strong>Capacidades</strong></a> ·
+  <a href="#arquitectura-de-privacidad"><strong>Privacidad</strong></a> ·
+  <a href="#seguridad-en-profundidad"><strong>Seguridad</strong></a> ·
+  <a href="#catalogo-de-12-minds-especialistas"><strong>12 Minds</strong></a> ·
+  <a href="#kit-de-marca-oficial"><strong>Kit de Marca</strong></a> ·
+  <a href="#despliegue-en-cloudflare"><strong>Cloudflare</strong></a>
+</p>
+
+<br />
+
+<img src="docs/screenshots/landing-hero.png" alt="UnboundAI — Landing Editorial y Workbench Interactivo" width="100%" />
+
+<sub><em>Experiencia editorial en Obsidiana &amp; Champagne Gold con Workbench interactivo, arquitectura Zero-Retention y transiciones nativas View Transitions.</em></sub>
 
 </div>
 
@@ -18,40 +41,69 @@
 
 ## ¿Qué es UnboundAI?
 
-**UnboundAI** es un estudio completo de inteligencia artificial pensado para usuarios que exigen **privacidad real, control técnico total y libertad creativa**. Combina chat agéntico, generación de imágenes, video, audio y personajes persistentes (*Minds*) en una interfaz editorial oscura, conectándose directamente a modelos open-weight, sin censura o privados mediante un **puente stateless sin memoria**.
+**UnboundAI** es un estudio unificado de inteligencia artificial creado para ingenieros, diseñadores, estudiantes y creadores que exigen **privacidad verificable, libertad creativa y control técnico absoluto**. Reúne chat agéntico, generación de imágenes, video, audio, 12 *Minds* especialistas y un kit de marca corporativo dentro de una plataforma **local-first** sin bases de datos de prompts ni moderadores ocultos.
 
-- **0 bytes en servidor**: no existe base de datos de usuarios ni historial remoto. Todo reside en el `IndexedDB` de tu navegador (o solo en memoria RAM en **Modo Incógnito**).
-- **BYOK + Modelos Gratis (`$0`)**: funciona desde el primer segundo en modo Demo/Gratis y escala al instante con tus propias claves de **OpenRouter**, **Venice.ai** o cualquier endpoint compatible con OpenAI (**RunPod, vLLM, Featherless, Novita u Ollama**).
-- **Seguridad endurecida de extremo a extremo**: CSP estricta, protección anti-SSRF profunda con DNS-over-HTTPS, sandbox aislado para artefactos HTML/SVG/Mermaid, rate-limiting por niveles y autenticación opcional para despliegues privados.
+- **0 KB en servidor**: no existe base de datos remota de usuarios ni historial. Tus conversaciones, galería, personajes y claves BYOK viven exclusivamente en el `IndexedDB` de tu navegador — o únicamente en memoria **RAM** al activar el **Modo Incógnito**.
+- **BYOK + Modelos Gratis (`$0`)**: operativo desde el primer segundo en modo Demo y modelos `:free`, y escalable al instante con tus propias claves de **OpenRouter**, **Venice.ai** o endpoints OpenAI-compatible (**RunPod, vLLM, Featherless, Novita u Ollama**).
+- **Ingeniería de seguridad de grado producción**: CSP estricta, anti-SSRF profundo con DNS-over-HTTPS, sandbox aislado para artefactos HTML/SVG/Mermaid, rate-limiting por niveles, protección Same-Origin/CSRF y autenticación opcional por token.
 
 > [!NOTE]
-> UnboundAI no requiere registro, cuentas ni base de datos externa. Puedes probar el Chat Agéntico, la búsqueda web privada y la generación de imágenes gratis (`$0`) desde el primer segundo, y añadir tus propias claves BYOK cuando quieras escalar a modelos privados o sin censura.
+> UnboundAI no requiere registro, cuentas ni suscripción obligatoria. Puedes probar el Chat Agéntico, la búsqueda web privada y la generación de imágenes gratis (`$0`) de inmediato, y conectar tus claves BYOK cuando desees inferencia privada o sin censura.
 
 ---
 
-## Capacidades principales
+## Recorrido Visual
 
-### 1. Chat Agéntico y Chat Clásico
-- **Streaming SSE en tiempo real** con soporte nativo de bloques de razonamiento (`<think>` / `reasoning_content`).
-- **Herramientas automáticas en paralelo (Modo Agente)**:
-  - **Búsqueda web privada** (sin API key, anonimizada vía DuckDuckGo) con citas de fuentes.
-  - **Lectura inteligente de URLs** pegadas en el chat con protección anti-SSRF.
-  - **Generación de imágenes inline** directamente dentro de la conversación.
-- **Artefactos interactivos con vista previa**: renderizado aislado de código `HTML`, `SVG` y diagramas `Mermaid` dentro de un `iframe` con CSP propia.
-- **Perfiles de ejecución**: selector rápido de prioridad (**Calidad**, **Velocidad** o **Coste**).
-- **Control total dentro del chat**: panel expandible con **System Prompt**, **Temperatura**, **Top-P**, **Penalización de repetición**, **Límite de tokens de salida (`max_tokens`)**, **Ventana de historial**, y toggles de seguridad por sesión (*Lectura de URLs* y *Auto-Imagen*).
-- **Productividad**: adjuntos de imagen y código/documentos, dictado y lectura por voz, carpetas (`General`, `Trabajo`, `Creativo`, `Código`), chats fijados, exportación a Markdown y paleta de comandos `Ctrl+K` / `Cmd+K`.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/chat-workspace.png" alt="UnboundAI — Chat Agéntico y Workspace" width="100%" />
+      <br />
+      <strong>⚡ Chat Agéntico &amp; Workspace (<code>/chat</code>)</strong><br />
+      <sub>Streaming SSE en tiempo real, razonamiento <code>&lt;think&gt;</code>, búsqueda web privada, lectura de URLs anti-SSRF, imágenes inline, artefactos interactivos en sandbox y panel avanzado de límites por conversación.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/minds-catalog.png" alt="UnboundAI — Catálogo de 12 Minds Especialistas" width="100%" />
+      <br />
+      <strong>✦ 12 Minds Especialistas (<code>/chat?tab=characters</code>)</strong><br />
+      <sub>Identidades calibradas a nivel Principal/Director/PhD en Ingeniería, Diseño, Estudio &amp; Ciencia, Negocios &amp; Vida y Creatividad, con filtros por categoría, exportación JSON y generación de avatar IA.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <img src="docs/screenshots/brand-kit.png" alt="UnboundAI — Kit de Marca Oficial (/brand)" width="100%" />
+      <br />
+      <strong>💎 Kit de Marca Corporativo (<code>/brand</code>)</strong><br />
+      <sub>Activos vectoriales SVG y PNG (1024px+), selector de superficies en vivo, anatomía del emblema, ejemplos visuales de usos permitidos/prohibidos, matriz de contraste WCAG 2.2, probador tipográfico, badges y descarga directa de <code>DESIGN.md</code>.</sub>
+    </td>
+  </tr>
+</table>
 
-### 2. Image Studio
-- Generación gratuita con **FLUX** (Pollinations) o modelos sin censura y alta fidelidad en **Venice.ai** (*Lustify*, *SDXL*, *Chroma*, etc.).
-- Control de resolución, pasos (`steps`), `seed` fija para reproducibilidad, `Negative Prompt`, `Safe Mode` configurable y galería local persistente en tu navegador.
+---
 
-### 3. Video Studio & Audio Studio
-- **Video Studio**: modo *Storyboard Preview* gratuito (`$0`) y conexión directa con la cola de video MP4 de **Venice.ai** (*MiniMax H3 Chili*, *Kling*, etc.) con soporte de imagen de referencia y relación de aspecto (`16:9`, `9:16`, `1:1`).
-- **Audio Studio**: síntesis y utilidades de audio integradas en el workspace.
+## Capacidades Principales
 
-### 4. Minds (Personajes Persistentes)
-- Crea perfiles con avatar, *System Prompt*, temperatura, modelo recomendado y primer mensaje automático. Incluye arquetipos iniciales listos para usar (*Escritor Sin Filtros*, *Arquitecto Full-Stack*, *Alquimista de Prompts*).
+| Módulo | Qué incluye |
+| --- | --- |
+| **Chat Agéntico & Clásico** | Streaming SSE, bloques `<think>`, búsqueda web privada (DuckDuckGo sin API key), lectura de URLs, generación de imágenes inline, vista previa de artefactos (`HTML`, `SVG`, `Mermaid`), perfiles (*Calidad / Velocidad / Coste*), dictado y lectura por voz, carpetas, chats fijados y `Ctrl+K`. |
+| **Control de Límites en Chat** | Panel dedicado por conversación: *System Prompt*, *Temperatura* (`0–2`), *Top-P*, *Penalización de repetición*, *Límite de salida `max_tokens`* (`1K`–`16K`), *Ventana de historial* (`4–60 msgs`), contador/límite de caracteres y toggles de seguridad al vuelo (*Lectura de URLs* y *Auto-Imagen*). |
+| **Image Studio** | Generación gratuita con **FLUX** (Pollinations) o modelos sin censura en **Venice.ai** (*Lustify*, *SDXL*, *Chroma*), control de resolución, `steps`, `seed` fija, *Negative Prompt*, *Safe Mode* y galería local. |
+| **Video & Audio Studio** | *Storyboard Preview* gratuito (`$0`), cola de video MP4 real con imagen de referencia (`16:9`, `9:16`, `1:1`) en Venice Video API y utilidades de audio integradas. |
+| **Transiciones Fluidas** | **View Transitions nativas de React 19.3 + Next.js 16** (`nav-forward`, `nav-back`, `tab-crossfade` y *morph* compartido del logotipo entre `/`, `/chat` y `/brand`) con soporte para `prefers-reduced-motion`. |
+
+---
+
+## Catálogo de 12 Minds Especialistas
+
+Cada Mind cuenta con un *system prompt* estructurado con protocolo de razonamiento profundo, estándares anti-relleno y temperatura calibrada a su disciplina:
+
+| Categoría | Minds incluidos |
+| --- | --- |
+| **Ingeniería (3)** | ⚡ **Arquitecto Full-Stack** · 🧩 **Ingeniero Frontend & UI** · 🛡️ **Ingeniero Backend & Seguridad** |
+| **Diseño & Arte (2)** | 💎 **Director de Diseño UI/UX** · 🎬 **Alquimista de Prompts** *(FLUX / SDXL / Video IA)* |
+| **Estudio & Ciencia (3)** | 🎓 **Estudio Profundo & Feynman** *(síntesis con citas, mapas Mermaid, flashcards y guión de audio)* · 🔬 **Analista de Investigación** · 🌐 **Tutor de Idiomas Nativo** |
+| **Negocios & Vida (3)** | 🧭 **Estratega de Vida & Finanzas** · 📣 **Estratega de Marca & Copy** · 🍳 **Chef & Nutrición Práctica** |
+| **Creatividad (1)** | ✒️ **Escritor Sin Filtros** *(novela, guion, worldbuilding y edición literaria)* |
 
 ---
 
@@ -69,149 +121,89 @@ flowchart LR
     B -- "Sin almacenamiento intermedio" --> A
 ```
 
-| Garantía | Implementación |
+| Garantía | Implementación real |
 | --- | --- |
 | **Base de datos en servidor** | **Ninguna (`0 KB`)**. Tus prompts jamás se escriben en disco ni en logs. |
-| **Modo Incógnito** | Toda la sesión vive únicamente en RAM; al cerrar o recargar desaparece sin rastro. |
-| **Portabilidad local** | Exportación e importación de respaldos en JSON validado (nunca exporta tus API Keys ni tokens). |
-| **Borrado de emergencia** | Limpieza en 1 clic: solo historial/galería o borrado total incluyendo claves BYOK. |
+| **Portabilidad local** | Exportación e importación de respaldos JSON validados (nunca incluye API Keys ni tokens). |
+| **Borrado de emergencia** | Limpieza en 1 clic desde Ajustes: *solo historial/galería* o *borrado total incluyendo claves BYOK*. |
 
 > [!IMPORTANT]
-> Cuando activas el **Modo Incógnito**, tus mensajes y archivos adjuntos residen exclusivamente en memoria RAM del navegador y nunca se escriben en `IndexedDB`. Al cerrar o recargar la pestaña, la sesión desaparece de forma irreversible.
+> Cuando activas el **Modo Incógnito**, tus mensajes y archivos adjuntos residen exclusivamente en la memoria RAM del navegador y nunca se escriben en `IndexedDB`. Al cerrar o recargar la pestaña, la sesión desaparece de forma irreversible.
 
 ---
 
 ## Seguridad en Profundidad
 
-UnboundAI aplica múltiples capas defensivas tanto en el borde (Cloudflare / Proxy) como en el servidor y el navegador:
-
 | Capa | Medidas implementadas | Archivos clave |
 | --- | --- | --- |
-| **Cabeceras HTTP & CSP** | `Content-Security-Policy` estricta, `HSTS` (2 años + preload), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `COOP`/`CORP: same-origin`, `Permissions-Policy`, `Cache-Control: no-store` en `/api/*`. | [next.config.ts](next.config.ts), [public/_headers](public/_headers) |
-| **Proxy, Auth & Rate-Limit** | Guardia **Same-Origin / Anti-CSRF** (`Origin` + `Sec-Fetch-Site`), autenticación opcional mediante `UNBOUND_ACCESS_TOKEN` con comparación en tiempo constante, pre-validación de `Content-Length` y rate-limiting diferenciado por coste (`video`: 10/m, `images`: 15/m, `search`: 25/m, `chat`: 35/m). | [src/proxy.ts](src/proxy.ts) |
-| **Anti-SSRF profundo** | Bloqueo completo de IPv4/IPv6 privadas y reservadas (RFC 1918, loopback, CGNAT, link-local, metadatos cloud, ULA, IPv4-mapeado en IPv6), resolución DNS vía **Cloudflare DoH**, bloqueo de credenciales en URL, validación manual de redirecciones (máx. 2 saltos), límite de 512 KB en scraping y flag `global_fetch_strictly_public` en Workers. | [src/lib/security.ts](src/lib/security.ts), [src/lib/scrape.ts](src/lib/scrape.ts), [wrangler.jsonc](wrangler.jsonc) |
-| **Endurecimiento de APIs** | Límite estricto de tamaño de JSON (`readJsonBodyWithLimit`), sanitización de roles/mensajes/adjuntos, validación de `data:image/*` (rechaza SVG), timeouts con `AbortSignal.timeout`, redacción de claves en errores upstream (`sanitizeUpstreamError`) y 100% Web Standard APIs (sin `node:dns`, `node:net` ni `Buffer`). | [src/app/api/](src/app/api/) |
-| **Sandbox & Cliente** | `iframe` con `sandbox`, `referrerPolicy="no-referrer"`, **CSP inyectada** que bloquea exfiltración de red, `securityLevel: 'strict'` en Mermaid, toggle para desactivar JS en artefactos HTML, enlaces Markdown restringidos a `http:`/`https:`/`mailto:`, límites de caracteres por prompt y validación de adjuntos/backups. | [ArtifactPreviewModal.tsx](src/components/ArtifactPreviewModal.tsx), [ChatView.tsx](src/components/ChatView.tsx), [SettingsModal.tsx](src/components/SettingsModal.tsx), [src/lib/db.ts](src/lib/db.ts) |
+| **Cabeceras HTTP & CSP** | `Content-Security-Policy` estricta, `HSTS` (2 años + preload), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `COOP`/`CORP: same-origin`, `Permissions-Policy` y `Cache-Control: no-store` en `/api/*`. | [next.config.ts](next.config.ts), [public/_headers](public/_headers) |
+| **Proxy, Auth & Rate-Limit** | Guardia **Same-Origin / Anti-CSRF** (`Origin` + `Sec-Fetch-Site`), autenticación opcional `UNBOUND_ACCESS_TOKEN` en tiempo constante, pre-validación de `Content-Length` y rate-limiting por coste (`video`: 10/m, `images`: 15/m, `search`: 25/m, `chat`: 35/m). | [src/proxy.ts](src/proxy.ts) |
+| **Anti-SSRF profundo** | Bloqueo completo de IPv4/IPv6 privadas y reservadas (RFC 1918, loopback, CGNAT, metadatos cloud, ULA, IPv4-mapeado en IPv6), resolución DNS vía **Cloudflare DoH**, bloqueo de credenciales en URL, validación manual de redirecciones (máx. 2 saltos), límite de 512 KB en scraping y `global_fetch_strictly_public` en Workers. | [src/lib/security.ts](src/lib/security.ts), [src/lib/scrape.ts](src/lib/scrape.ts), [wrangler.jsonc](wrangler.jsonc) |
+| **Endurecimiento de APIs** | Límite estricto de body JSON (`readJsonBodyWithLimit`), sanitización de mensajes/adjuntos, validación `data:image/*` (rechaza SVG), `AbortSignal.timeout`, redacción de claves en errores upstream (`sanitizeUpstreamError`) y 100% Web Standard APIs (sin `node:dns`, `node:net` ni `Buffer`). | [src/app/api/](src/app/api/) |
+| **Sandbox & Cliente** | `iframe` sandboxed con **CSP inyectada** (bloquea exfiltración de red), `securityLevel: 'strict'` en Mermaid, toggle para desactivar JS en artefactos HTML, enlaces Markdown restringidos a `http:`/`https:`/`mailto:` y validación de backups/adjuntos. | [ArtifactPreviewModal.tsx](src/components/ArtifactPreviewModal.tsx), [SettingsModal.tsx](src/components/SettingsModal.tsx), [src/lib/db.ts](src/lib/db.ts) |
 
 > [!CAUTION]
-> En despliegues públicos, mantén siempre `UNBOUND_ALLOW_LOCAL_CUSTOM_ENDPOINT=false` para impedir que usuarios externos apunten endpoints personalizados a direcciones locales o de red privada (SSRF). Si configuras claves de servidor (`OPENROUTER_API_KEY` / `VENICE_API_KEY`), protege tu instancia definiendo `UNBOUND_ACCESS_TOKEN`.
+> En despliegues públicos, mantén siempre `UNBOUND_ALLOW_LOCAL_CUSTOM_ENDPOINT=false` para impedir que terceros apunten endpoints personalizados a direcciones locales o de red privada (SSRF). Si defines claves de servidor (`OPENROUTER_API_KEY` / `VENICE_API_KEY`), protege tu instancia activando `UNBOUND_ACCESS_TOKEN`.
 
 ---
 
-## Proveedores y Modelos Soportados
+## Kit de Marca Oficial
 
-| Proveedor | Privacidad | Coste | Uso principal |
-| --- | --- | --- | --- |
-| **Unbound Demo** | Local | Gratis (`$0`) | Pruebas inmediatas de chat, `<think>`, búsqueda web e imágenes sin API Key |
-| **OpenRouter** | Anonimizado | Modelos `:free` (`$0`) y de pago | Catálogo vivo de modelos open-weight (Gemma 4, Nemotron, DeepSeek, etc.) |
-| **Venice.ai** | Private / E2EE | API Key BYOK | Modelos sin censura (Venice Uncensored, Dolphin, Lustify SDXL, MiniMax Video) |
-| **Pollinations** | Anonimizado | Gratis (`$0`) | Generación rápida de imágenes FLUX y storyboards de video |
-| **Custom OpenAI** | Propio / Local | Según tu host | RunPod, vLLM, Featherless, Novita u **Ollama** |
-
----
-
-## Estructura del Proyecto
-
-```text
-UnboundAI/
-├── public/
-│   ├── _headers                      # Cabeceras de seguridad y caché en Cloudflare Edge
-│   └── ...                           # Assets estáticos (logos, videos/imágenes de fondo)
-├── src/
-│   ├── proxy.ts                      # Same-Origin guard, Auth por token y Rate-Limiter por niveles
-│   ├── App.tsx                       # Estado principal del workspace, IndexedDB y límites
-│   ├── app/
-│   │   ├── page.tsx                  # Landing page editorial interactiva
-│   │   ├── chat/page.tsx             # Entrada al Workspace
-│   │   └── api/
-│   │       ├── chat/route.ts         # Streaming SSE + herramientas agénticas + límites
-│   │       ├── images/generate/      # Generación de imágenes (FLUX / Venice)
-│   │       ├── video/generate/       # Storyboard preview y Venice Video API
-│   │       ├── models/route.ts       # Catálogo vivo (Venice + OpenRouter :free)
-│   │       ├── search/route.ts       # Búsqueda web privada (DuckDuckGo)
-│   │       └── health/route.ts       # Healthcheck mínimo sin fingerprinting
-│   ├── components/
-│   │   ├── LandingPage.tsx           # Landing con inspector interactivo de privacidad
-│   │   ├── ChatView.tsx              # Chat, composer con límites y panel de parámetros
-│   │   ├── SettingsModal.tsx         # Modal en 3 pestañas (Claves, Seguridad/Límites, Respaldo)
-│   │   ├── ArtifactPreviewModal.tsx  # Vista previa sandboxed con CSP interna
-│   │   ├── ImageStudio.tsx           # Estudio de generación de imágenes
-│   │   ├── VideoStudio.tsx           # Estudio de generación de video
-│   │   ├── AudioStudio.tsx           # Estudio de audio
-│   │   ├── CharactersView.tsx        # Gestor de Minds (personajes)
-│   │   └── ...
-│   ├── lib/
-│   │   ├── security.ts               # Anti-SSRF (CIDR + DoH), límites JSON, redacción y Base64 Web
-│   │   ├── scrape.ts                 # Lector de URLs seguro (redirect manual + tope 512 KB)
-│   │   ├── search.ts                 # Búsqueda web privada sin API key
-│   │   ├── api.ts                    # Cliente streaming SSE con X-Unbound-Token
-│   │   └── db.ts                     # Dexie IndexedDB local + validación de backups
-│   └── shared/models.ts              # Definición y resolución de modelos base
-├── next.config.ts                    # CSP, HSTS y cabeceras HTTP
-├── open-next.config.ts               # Adaptador @opennextjs/cloudflare
-├── wrangler.jsonc                    # Configuración Cloudflare Workers + observabilidad
-└── .env.example                      # Plantilla de variables de entorno
-```
+El manual interactivo de identidad está integrado directamente en **`/brand`** ([BrandKitPage.tsx](src/components/BrandKitPage.tsx)) e incluye:
+- Descarga en 1 clic de **Emblema**, **App Icon**, **Lockup Horizontal** y **Wordmark** en **SVG y PNG de alta resolución**.
+- Anatomía de 3 capas, zona de exclusión (`1×`) y **6 tarjetas visuales reales de usos permitidos vs. prohibidos**.
+- Paleta **Obsidiana & Champagne Gold** con copia HEX/CSS, **Matriz de Contraste WCAG 2.2**, probador tipográfico en vivo, guía de voz/escritura, badges SVG y descarga de **`DESIGN.md`**.
 
 ---
 
 ## Inicio Rápido (Local)
 
-### Requisitos
-- **Node.js 20+** (probado en Node 24)
-- **pnpm**
-
-### Instalación y desarrollo
-
 ```bash
 # 1. Instalar dependencias
 pnpm install
 
-# 2. (Opcional) Crear archivo de variables de entorno
+# 2. (Opcional) Configurar variables de entorno
 cp .env.example .env.local
 
 # 3. Iniciar servidor de desarrollo
 pnpm dev
 ```
 
-Abre `http://localhost:3000` para la landing o `http://localhost:3000/chat` para entrar directo al workspace.
+Abre `http://localhost:3000` (Landing), `http://localhost:3000/chat` (Workspace) o `http://localhost:3000/brand` (Kit de Marca).
 
 > [!TIP]
-> El archivo `.env.local` es completamente opcional. Si prefieres trabajar 100% en modo **BYOK**, inicia directamente con `pnpm dev` y pega tus claves de OpenRouter, Venice o tu endpoint personalizado en **Ajustes (⚙️) → Claves & Acceso**.
+> El archivo `.env.local` es completamente opcional. Si prefieres trabajar 100% en modo **BYOK**, inicia directamente con `pnpm dev` y pega tus claves en **Ajustes (⚙️) → Claves & Acceso**.
 
----
-
-## Variables de Entorno
-
-Todas las variables son **opcionales** si utilizas el modo **BYOK** desde **Ajustes (⚙️)** en el navegador:
+### Variables de Entorno
 
 | Variable | Descripción | Por defecto |
 | --- | --- | --- |
-| `OPENROUTER_API_KEY` | Clave de servidor para OpenRouter (fallback si el usuario no ingresa una propia) | — |
+| `OPENROUTER_API_KEY` | Clave de servidor para OpenRouter (fallback si no se usa BYOK) | — |
 | `VENICE_API_KEY` | Clave de servidor para Venice.ai (texto, imagen y video) | — |
 | `CUSTOM_API_BASE_URL` | URL base por defecto para un endpoint compatible con OpenAI | — |
 | `CUSTOM_API_KEY` | Clave del endpoint personalizado | — |
-| `UNBOUND_ACCESS_TOKEN` | **Seguridad opcional**: si se define, exige cabecera `X-Unbound-Token` en todas las rutas `/api/*` | — |
+| `UNBOUND_ACCESS_TOKEN` | **Seguridad opcional**: exige cabecera `X-Unbound-Token` en todas las rutas `/api/*` | — |
 | `UNBOUND_ALLOW_LOCAL_CUSTOM_ENDPOINT` | Permite endpoints privados/loopback (ej. Ollama en LAN) en producción | `false` |
 
 ---
 
-## Despliegue en Cloudflare (Workers / OpenNext)
+## Despliegue en Cloudflare
 
-UnboundAI está preparado para desplegarse en el borde global de **Cloudflare** usando **`@opennextjs/cloudflare`**, con `wrangler.jsonc`, `open-next.config.ts` y `public/_headers` preconfigurados.
+UnboundAI está configurado para desplegarse en el borde global de **Cloudflare Workers** mediante **`@opennextjs/cloudflare`** ([wrangler.jsonc](wrangler.jsonc), [open-next.config.ts](open-next.config.ts) y [public/_headers](public/_headers)).
 
 ### Opción 1: Cloudflare Workers Builds (CI/CD desde GitHub — Recomendado)
 1. Sube este repositorio a GitHub.
-2. En **Cloudflare Dashboard → Workers & Pages → Create → Import a repository**, selecciona el repo.
+2. En **Cloudflare Dashboard → Workers & Pages → Create → Import a repository**, conecta el repositorio.
 3. Configura:
    - **Build command**: `pnpm cf:build`
    - **Deploy command**: `npx wrangler deploy`
-4. Añade tus secretos opcionales (`UNBOUND_ACCESS_TOKEN`, `OPENROUTER_API_KEY`, `VENICE_API_KEY`) en **Settings → Variables and Secrets**.
+4. Configura tus secretos opcionales (`UNBOUND_ACCESS_TOKEN`, `OPENROUTER_API_KEY`, `VENICE_API_KEY`) en **Settings → Variables and Secrets**.
 
 > [!TIP]
 > Como los *isolates* de Cloudflare se distribuyen globalmente, añade una regla gratuita de **WAF Rate Limiting** sobre `/api/*` (por ejemplo, 40 req/min por IP) en el panel de Cloudflare para complementar el rate-limiter por instancia de `src/proxy.ts` con bloqueo global en toda la red.
 
 ### Opción 2: Despliegue manual desde CLI (Linux / macOS / WSL / Windows con Modo Desarrollador)
+
 ```bash
 pnpm cf:deploy
 ```
@@ -225,7 +217,7 @@ pnpm cf:deploy
 
 | Comando | Acción |
 | --- | --- |
-| `pnpm dev` | Inicia el entorno local con Next.js + Turbopack |
+| `pnpm dev` | Inicia el entorno local con Next.js 16 + Turbopack |
 | `pnpm build` | Compila la aplicación para producción |
 | `pnpm start` | Inicia el servidor Next.js compilado |
 | `pnpm typecheck` | Ejecuta validación estricta de TypeScript (`tsc --noEmit`) |
@@ -233,3 +225,11 @@ pnpm cf:deploy
 | `pnpm cf:preview` | Compila y previsualiza localmente en `workerd` |
 | `pnpm cf:deploy` | Compila y despliega a Cloudflare Workers |
 | `pnpm cf:types` | Regenera `cloudflare-env.d.ts` desde `wrangler.jsonc` |
+
+---
+
+<div align="center">
+  <br />
+  <img src="public/logo.svg" alt="UnboundAI" width="36" height="36" />
+  <p><sub><strong>UnboundAI</strong> · Local-First · Stateless Zero-Retention · Built for Sovereign Intelligence</sub></p>
+</div>
