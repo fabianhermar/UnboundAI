@@ -1,0 +1,420 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Albert Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Urbanist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-albert: "Albert Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-urbanist: "Urbanist Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    background-color: #070709;
+    scroll-behavior: smooth;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+}
+
+@font-face {
+  font-family: 'Albert Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(@fontsource-variable/albert-sans/files/albert-sans-latin-wght-normal.woff2) format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Urbanist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(@fontsource-variable/urbanist/files/urbanist-latin-wght-normal.woff2) format('woff2-variations');
+}
+
+.unbound-water-bg {
+  background-color: #0b0e12;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(148, 178, 210, 0.11), transparent 65%),
+    radial-gradient(ellipse 65% 35% at 20% 35%, rgba(214, 180, 124, 0.06), transparent 60%),
+    radial-gradient(ellipse 70% 40% at 85% 65%, rgba(96, 130, 168, 0.09), transparent 65%),
+    repeating-radial-gradient(
+      ellipse 120% 24% at 50% 45%,
+      rgba(255, 255, 255, 0.022) 0px,
+      rgba(255, 255, 255, 0.022) 2px,
+      transparent 2px,
+      transparent 28px
+    ),
+    linear-gradient(180deg, #0b0e13 0%, #10151c 48%, #0a0c10 100%);
+  position: relative;
+}
+
+.unbound-water-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 90% 60% at 50% 50%,
+    transparent 35%,
+    rgba(5, 6, 8, 0.72) 100%
+  );
+}
+
+/* Tactile fine editorial film grain & hairline architectural grid */
+.editorial-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.028;
+  mix-blend-mode: overlay;
+}
+
+.editorial-grid {
+  background-size: 64px 64px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 40%, transparent 100%);
+}
+
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.animate-flow-dash {
+  animation: flow-dash 2.2s linear infinite;
+}
+
+/* Signature 5-color UnboundAI metallic gradient utilities */
+.unbound-gold-text {
+  background: linear-gradient(135deg, #FAF0DA 0%, #DEC08A 35%, #D6B47C 65%, #7C5C2C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.unbound-gold-btn {
+  background: linear-gradient(135deg, #FAF0DA 0%, #DEC08A 45%, #D6B47C 100%);
+  color: #050507;
+  box-shadow: 0 8px 32px rgba(214, 180, 124, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.unbound-gold-btn:hover {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FAF0DA 45%, #DEC08A 100%);
+  box-shadow: 0 12px 40px rgba(214, 180, 124, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.unbound-bronze-card {
+  background:
+    radial-gradient(ellipse 90% 80% at 15% 0%, rgba(214, 180, 124, 0.16) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 70% at 90% 100%, rgba(124, 92, 44, 0.22) 0%, transparent 60%),
+    linear-gradient(145deg, #12100d 0%, #0a090c 55%, #060608 100%);
+  border: 1px solid rgba(222, 192, 138, 0.22);
+}
+
+.unbound-launchpad-bg {
+  background:
+    radial-gradient(ellipse 75% 85% at 88% 15%, rgba(250, 240, 218, 0.22) 0%, transparent 52%),
+    radial-gradient(ellipse 70% 80% at 20% 90%, rgba(214, 180, 124, 0.26) 0%, transparent 58%),
+    linear-gradient(135deg, #050507 0%, #1d160d 38%, #47351b 70%, #7C5C2C 100%);
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Apple iMessage-inspired spring physics & fluid view transitions */
+@keyframes msg-user-spring {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, 18px, 0) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(-1px, -2px, 0) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes msg-assistant-spring {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10px, 14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tab-fade-lift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes modal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wave-pulse {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-msg-user {
+  animation: msg-user-spring 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: bottom right;
+}
+
+.animate-msg-assistant {
+  animation: msg-assistant-spring 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: bottom left;
+}
+
+.animate-tab-enter {
+  animation: tab-fade-lift 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal-pop {
+  animation: modal-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-wave-bar {
+  animation: wave-pulse 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* ============================================================
+   NATIVE VIEW TRANSITIONS (React 19.3 + Next.js 16 App Router)
+   Smooth directional route transitions, brand morph & tab fades
+============================================================ */
+:root {
+  --vt-exit: 190ms;
+  --vt-enter: 340ms;
+  --vt-move: 420ms;
+  --vt-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --vt-ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes vt-slide-scale {
+  from {
+    transform: translate3d(var(--vt-x, 0px), var(--vt-y, 0px), 0) scale(var(--vt-scale, 1));
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vt-morph-blur {
+  35% {
+    filter: blur(2.5px);
+  }
+}
+
+/* Shared brand logo morph between Landing and Workspace */
+::view-transition-group(.morph) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--vt-ease-out);
+  z-index: 60;
+}
+
+::view-transition-image-pair(.morph) {
+  animation-name: vt-morph-blur;
+}
+
+/* Forward navigation: Landing (/) -> Workspace (/chat) */
+::view-transition-old(.nav-forward) {
+  --vt-x: -28px;
+  --vt-scale: 1.018;
+  animation:
+    var(--vt-exit) var(--vt-ease-in) both vt-fade reverse,
+    var(--vt-move) var(--vt-ease-out) both vt-slide-scale reverse;
+}
+
+::view-transition-new(.nav-forward) {
+  --vt-x: 34px;
+  --vt-scale: 0.985;
+  animation:
+    var(--vt-enter) var(--vt-ease-out) 90ms both vt-fade,
+    var(--vt-move) var(--vt-ease-out) both vt-slide-scale;
+}
+
+/* Back navigation: Workspace (/chat) -> Landing (/) */
+::view-transition-old(.nav-back) {
+  --vt-x: 28px;
+  --vt-scale: 0.985;
+  animation:
+    var(--vt-exit) var(--vt-ease-in) both vt-fade reverse,
+    var(--vt-move) var(--vt-ease-out) both vt-slide-scale reverse;
+}
+
+::view-transition-new(.nav-back) {
+  --vt-x: -32px;
+  --vt-scale: 1.012;
+  animation:
+    var(--vt-enter) var(--vt-ease-out) 90ms both vt-fade,
+    var(--vt-move) var(--vt-ease-out) both vt-slide-scale;
+}
+
+/* Default page crossfade (fallback for untyped route navigations) */
+::view-transition-old(.page-fade) {
+  animation: 180ms var(--vt-ease-in) both vt-fade reverse;
+}
+
+::view-transition-new(.page-fade) {
+  animation: 300ms var(--vt-ease-out) 60ms both vt-fade;
+}
+
+/* Same-route Workspace tab crossfade (Chat / Studio / Video / Minds / Audio) */
+::view-transition-old(.tab-crossfade) {
+  --vt-y: -8px;
+  --vt-scale: 0.992;
+  animation:
+    140ms var(--vt-ease-in) both vt-fade reverse,
+    240ms var(--vt-ease-out) both vt-slide-scale reverse;
+}
+
+::view-transition-new(.tab-crossfade) {
+  --vt-y: 12px;
+  --vt-scale: 0.992;
+  animation:
+    240ms var(--vt-ease-out) 60ms both vt-fade,
+    300ms var(--vt-ease-out) both vt-slide-scale;
+}
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* Clean markdown styling inside chat bubbles */
+.prose-chat p {
+  margin-bottom: 0.7rem;
+  line-height: 1.68;
+}
+.prose-chat p:last-child {
+  margin-bottom: 0;
+}
+.prose-chat h1,
+.prose-chat h2,
+.prose-chat h3,
+.prose-chat h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #f4f4f5;
+  margin-top: 0.95rem;
+  margin-bottom: 0.45rem;
+}
+.prose-chat h3 {
+  font-size: 1.05rem;
+}
+.prose-chat ul,
+.prose-chat ol {
+  padding-left: 1.25rem;
+  margin-bottom: 0.7rem;
+}
+.prose-chat ul {
+  list-style-type: disc;
+}
+.prose-chat ol {
+  list-style-type: decimal;
+}
+.prose-chat li {
+  margin-bottom: 0.25rem;
+}
+.prose-chat code {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.85em;
+  color: #e2c799;
+}
+.prose-chat pre {
+  background: #090a0d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.65rem;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.prose-chat pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #e4e4e7;
+}
+.prose-chat a {
+  color: #d6b47c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
