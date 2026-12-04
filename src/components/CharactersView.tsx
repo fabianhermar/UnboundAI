@@ -25,6 +25,7 @@ import {
   type MindCategory,
 } from '@/lib/db';
 import { generateImage } from '@/lib/api';
+import { downloadJson } from '@/lib/utils/download';
 
 interface CharactersViewProps {
   characters: Character[];
@@ -127,13 +128,7 @@ export function CharactersView({
   }
 
   function exportCharacter(char: Character) {
-    const blob = new Blob([JSON.stringify(char, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mind-${char.name.toLowerCase().replace(/\s+/g, '-')}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJson(`mind-${char.name.toLowerCase().replace(/\s+/g, '-')}.json`, char);
   }
 
   async function importCharacter(e: React.ChangeEvent<HTMLInputElement>) {

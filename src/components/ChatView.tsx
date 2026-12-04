@@ -2,8 +2,6 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import {
   ArrowUp,
   Square,
@@ -31,7 +29,6 @@ import {
   EyeOff,
   Loader2,
   CheckCircle2,
-  Play,
   Image as ImageIcon,
   Film,
   Sparkles,
@@ -50,10 +47,14 @@ import type {
   SearchSource,
   ToolStepRecord,
 } from '@/lib/db';
+import { downloadBlob } from '@/lib/utils/download';
+import { readFileAsDataUrl } from '@/lib/utils/files';
 import { ModelSelector } from './ModelSelector';
 import { ArtifactPreviewModal } from './ArtifactPreviewModal';
 import { UnboundLogo } from './UnboundLogo';
 import { HeroVideoBackground } from './HeroVideoBackground';
+import { ChatParamsDrawer } from './chat/ChatParamsDrawer';
+import { extractThinkAndContent, MarkdownMessage } from './chat/MarkdownMessage';
 
 type ExecutionProfile = 'quality' | 'speed' | 'cost';
 
@@ -123,19 +124,6 @@ interface ChatViewProps {
   onOpenSettings: () => void;
   onOpenVideoStudio: () => void;
   initialPrompt?: string;
-}
-
-function extractThinkAndContent(raw: string, externalReasoning?: string) {
-  let think = externalReasoning?.trim() ?? '';
-  let content = raw;
-
-  const thinkMatch = content.match(/<think>([\s\S]*?)(?:<\/think>|$)/i);
-  if (thinkMatch) {
-    const inner = thinkMatch[1].trim();
-    if (inner) think = think ? `${think}\n${inner}` : inner;
-    content = content.replace(/<think>[\s\S]*?(?:<\/think>|$)/i, '').trim();
-  }
-  return { think, content };
 }
 
 export function ChatView({
@@ -455,89 +443,15 @@ export function ChatView({
     const md = messages
       .map((m) => `### ${m.role === 'user' ? 'Usuario' : 'UnboundAI'}\n\n${m.content}\n`)
       .join('\n---\n\n');
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `unboundai-chat-${new Date().toISOString().slice(0, 10)}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(
+      `unboundai-chat-${new Date().toISOString().slice(0, 10)}.md`,
+      md,
+      'text/markdown;charset=utf-8'
+    );
   }
 
   function renderMarkdownWithArtifacts(content: string) {
-    return (
-      <div className="prose-chat">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            a({ href, children, ...props }) {
-              const safeHref =
-                typeof href === 'string' && /^(https?:|mailto:)/i.test(href.trim())
-                  ? href.trim()
-                  : '#';
-              return (
-                <a
-                  href={safeHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  {...props}
-                >
-                  {children}
-                </a>
-              );
-            },
-            code({ className, children, ...props }) {
-              const match = /language-(\w+)/.exec(className || '');
-              const lang = match?.[1]?.toLowerCase() ?? '';
-              const codeStr = String(children).replace(/\n$/, '');
-              const isBlock = Boolean(match) || codeStr.includes('\n');
-              const canPreview = lang === 'html' || lang === 'svg' || lang === 'mermaid';
-
-              if (!isBlock) {
-                return (
-                  <code className={className} {...props}>
-                    {children}
-                  </code>
-                );
-              }
-
-              return (
-                <div className="my-2 overflow-hidden rounded-xl border border-white/[0.08] bg-[#090a0d]">
-                  <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-3 py-1.5 text-[11px] text-zinc-400">
-                    <span className="font-mono uppercase">{lang || 'code'}</span>
-                    <div className="flex items-center gap-1.5">
-                      {canPreview && (
-                        <button
-                          type="button"
-                          onClick={() => setArtifactPreview({ language: lang, code: codeStr })}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#d6b47c]/15 px-2 py-0.5 font-medium text-[#e8cba0] hover:bg-[#d6b47c]/25"
-                        >
-                          <Play className="h-3 w-3" /> Vista previa
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => void navigator.clipboard.writeText(codeStr)}
-                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
-                      >
-                        <Copy className="h-3 w-3" /> Copiar
-                      </button>
-                    </div>
-                  </div>
-                  <pre className="!my-0 !border-0 !rounded-none">
-                    <code className={className} {...props}>
-                      {children}
-                    </code>
-                  </pre>
-                </div>
-              );
-            },
-          }}
-        >
-          {content}
-        </ReactMarkdown>
-      </div>
-    );
+    return <MarkdownMessage content={content} onPreviewArtifact={setArtifactPreview} />;
   }
 
   const lastMessage = messages[messages.length - 1];
@@ -884,173 +798,26 @@ export function ChatView({
       )}
 
       {showParams && (
-        <div className="animate-modal-pop relative z-10 mx-4 mb-2 rounded-2xl border border-[#DEC08A]/20 bg-[#121318]/95 p-4 backdrop-blur-xl">
-          <div className="mx-auto max-w-3xl space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#FAF0DA]">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[#DEC08A]" />
-                <span>Parámetros, Límites &amp; Seguridad del Chat</span>
-              </div>
-              <button
-                type="button"
-                onClick={onResetChatLimits}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-zinc-400 transition hover:border-[#DEC08A]/30 hover:text-zinc-100"
-              >
-                <RotateCcw className="h-3 w-3" /> Restablecer
-              </button>
-            </div>
-
-            {/* System Prompt */}
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                System Prompt personalizado
-              </label>
-              <input
-                type="text"
-                value={customSystemPrompt}
-                onChange={(e) => onCustomSystemPromptChange(e.target.value)}
-                placeholder={
-                  activeCharacter
-                    ? `Personaje activo: ${activeCharacter.name}`
-                    : 'Ej: Responde siempre de forma directa, sin filtros innecesarios...'
-                }
-                className="w-full rounded-lg border border-white/[0.08] bg-black/40 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-[#d6b47c]/50 focus:outline-none"
-              />
-            </div>
-
-            {/* Sliders Grid */}
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <div className="mb-1 flex justify-between text-[11px] text-zinc-400">
-                  <span>Temperatura</span>
-                  <span className="font-mono text-zinc-200">{temperature.toFixed(2)}</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={2}
-                  step={0.05}
-                  value={temperature}
-                  onChange={(e) => onTemperatureChange(Number(e.target.value))}
-                  className="w-full accent-[#d6b47c]"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1 flex justify-between text-[11px] text-zinc-400">
-                  <span>Top-P (Núcleo)</span>
-                  <span className="font-mono text-zinc-200">{topP.toFixed(2)}</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.1}
-                  max={1}
-                  step={0.05}
-                  value={topP}
-                  onChange={(e) => onTopPChange(Number(e.target.value))}
-                  className="w-full accent-[#d6b47c]"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1 flex justify-between text-[11px] text-zinc-400">
-                  <span>Penal. Repetición</span>
-                  <span className="font-mono text-zinc-200">{frequencyPenalty.toFixed(2)}</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={2}
-                  step={0.1}
-                  value={frequencyPenalty}
-                  onChange={(e) => onFrequencyPenaltyChange(Number(e.target.value))}
-                  className="w-full accent-[#d6b47c]"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1 flex justify-between text-[11px] text-zinc-400">
-                  <span>Contexto (Historial)</span>
-                  <span className="font-mono text-zinc-200">{maxHistoryMessages} msgs</span>
-                </div>
-                <input
-                  type="range"
-                  min={4}
-                  max={60}
-                  step={2}
-                  value={maxHistoryMessages}
-                  onChange={(e) => onMaxHistoryMessagesChange(Number(e.target.value))}
-                  className="w-full accent-[#d6b47c]"
-                />
-              </div>
-            </div>
-
-            {/* Max Output Tokens + Security Toggles */}
-            <div className="grid gap-3 border-t border-white/[0.06] pt-3 sm:grid-cols-2 sm:items-center">
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-[11px] text-zinc-400">
-                  <span>Límite de salida (max_tokens)</span>
-                  <span className="font-mono text-[#FAF0DA]">{maxTokens.toLocaleString()}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {[1024, 4096, 8192, 16384].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => onMaxTokensChange(preset)}
-                      className={`rounded-md border px-2 py-0.5 font-mono text-[10px] transition ${
-                        maxTokens === preset
-                          ? 'border-[#DEC08A]/50 bg-[#D6B47C]/20 text-[#FAF0DA]'
-                          : 'border-white/[0.08] bg-black/30 text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {preset >= 1024 ? `${preset / 1024}K` : preset}
-                    </button>
-                  ))}
-                  <input
-                    type="range"
-                    min={256}
-                    max={16384}
-                    step={256}
-                    value={maxTokens}
-                    onChange={(e) => onMaxTokensChange(Number(e.target.value))}
-                    className="ml-1 flex-1 accent-[#d6b47c]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                <button
-                  type="button"
-                  onClick={onToggleAllowAgentScrape}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
-                    allowAgentScrape
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                      : 'border-white/[0.08] bg-black/30 text-zinc-500 hover:text-zinc-300'
-                  }`}
-                  title="Permitir que el agente lea URLs pegadas en el chat (con filtro anti-SSRF)"
-                >
-                  <Globe className="h-3 w-3" />
-                  <span>Lectura URLs: {allowAgentScrape ? 'ON' : 'OFF'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onToggleAllowAgentImageGen}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
-                    allowAgentImageGen
-                      ? 'border-[#D6B47C]/35 bg-[#D6B47C]/15 text-[#FAF0DA]'
-                      : 'border-white/[0.08] bg-black/30 text-zinc-500 hover:text-zinc-300'
-                  }`}
-                  title="Permitir generación automática de imágenes inline en Modo Agente"
-                >
-                  <ImageIcon className="h-3 w-3" />
-                  <span>Auto-Imagen: {allowAgentImageGen ? 'ON' : 'OFF'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ChatParamsDrawer
+          activeCharacter={activeCharacter}
+          customSystemPrompt={customSystemPrompt}
+          onCustomSystemPromptChange={onCustomSystemPromptChange}
+          temperature={temperature}
+          onTemperatureChange={onTemperatureChange}
+          topP={topP}
+          onTopPChange={onTopPChange}
+          maxTokens={maxTokens}
+          onMaxTokensChange={onMaxTokensChange}
+          frequencyPenalty={frequencyPenalty}
+          onFrequencyPenaltyChange={onFrequencyPenaltyChange}
+          maxHistoryMessages={maxHistoryMessages}
+          onMaxHistoryMessagesChange={onMaxHistoryMessagesChange}
+          allowAgentScrape={allowAgentScrape}
+          onToggleAllowAgentScrape={onToggleAllowAgentScrape}
+          allowAgentImageGen={allowAgentImageGen}
+          onToggleAllowAgentImageGen={onToggleAllowAgentImageGen}
+          onResetChatLimits={onResetChatLimits}
+        />
       )}
 
       {activeCharacter && (
@@ -1484,13 +1251,4 @@ export function ChatView({
       )}
     </div>
   );
-}
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 }

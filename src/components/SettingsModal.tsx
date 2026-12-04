@@ -21,6 +21,8 @@ import {
   type AppSettings,
   type LocalBackupPayload,
 } from '../lib/db';
+import { downloadJson } from '../lib/utils/download';
+import { validateCustomUrlClient } from '../lib/utils/files';
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -30,27 +32,6 @@ interface SettingsModalProps {
 }
 
 type SettingsTab = 'keys' | 'security' | 'privacy';
-
-function validateCustomUrlClient(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return 'Solo se permiten direcciones HTTP o HTTPS.';
-    }
-    if (parsed.username || parsed.password) {
-      return 'No incrustes credenciales en la URL.';
-    }
-    const host = parsed.hostname.toLowerCase();
-    if (/^169\.254\./.test(host) || host === 'metadata.google.internal' || host === '0.0.0.0') {
-      return 'Dirección bloqueada por política anti-SSRF.';
-    }
-    return null;
-  } catch {
-    return 'La URL base no tiene un formato válido (ej. https://api.tu-servidor.com/v1).';
-  }
-}
 
 export function SettingsModal({ settings, onSave, onWipeData, onClose }: SettingsModalProps) {
   const [form, setForm] = useState<Required<AppSettings>>(() => normalizeSettings(settings));
@@ -63,13 +44,7 @@ export function SettingsModal({ settings, onSave, onWipeData, onClose }: Setting
 
   async function handleExportBackup() {
     const data = await exportLocalBackup();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `unboundai-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJson(`unboundai-backup-${new Date().toISOString().slice(0, 10)}.json`, data);
     setBackupNotice('Backup exportado correctamente (sin incluir tus API Keys ni tokens).');
   }
 
