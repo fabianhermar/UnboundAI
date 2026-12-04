@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { performWebSearch } from '@/lib/search';
 import { clampNumber, readJsonBodyWithLimit } from '@/lib/security';
+import { guardApiRequest } from '@/lib/api-guard';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
+  const guard = guardApiRequest(req, 'search');
+  if (!guard.ok) return guard.response;
+
   const parsed = await readJsonBodyWithLimit<{ query?: string; maxResults?: number }>(
     req,
     16 * 1024

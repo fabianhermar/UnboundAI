@@ -7,6 +7,7 @@ import {
   readJsonBodyWithLimit,
   sanitizeUpstreamError,
 } from '@/lib/security';
+import { guardApiRequest } from '@/lib/api-guard';
 
 export const runtime = 'nodejs';
 
@@ -25,6 +26,9 @@ interface VideoRequestBody {
 }
 
 export async function POST(req: Request) {
+  const guard = guardApiRequest(req, 'video');
+  if (!guard.ok) return guard.response;
+
   const parsed = await readJsonBodyWithLimit<VideoRequestBody>(req, 4 * 1024 * 1024);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: parsed.status });

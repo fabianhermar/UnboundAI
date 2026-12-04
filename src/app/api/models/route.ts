@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { guardApiRequest } from '@/lib/api-guard';
 import {
   ALL_MODELS,
   type AIModel,
@@ -278,7 +279,10 @@ async function fetchCuratedVeniceModels(): Promise<AIModel[]> {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const guard = guardApiRequest(req, 'general');
+  if (!guard.ok) return guard.response;
+
   const [liveVenice, liveOpenRouterFree] = await Promise.all([
     fetchCuratedVeniceModels(),
     fetchLiveOpenRouterFreeModels(),

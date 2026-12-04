@@ -6,6 +6,7 @@ import {
   readJsonBodyWithLimit,
   sanitizeUpstreamError,
 } from '@/lib/security';
+import { guardApiRequest } from '@/lib/api-guard';
 
 export const runtime = 'nodejs';
 
@@ -26,6 +27,9 @@ interface ImageRequestBody {
 }
 
 export async function POST(req: Request) {
+  const guard = guardApiRequest(req, 'images');
+  if (!guard.ok) return guard.response;
+
   const parsed = await readJsonBodyWithLimit<ImageRequestBody>(req, 256 * 1024);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: parsed.status });

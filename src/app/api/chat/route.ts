@@ -10,6 +10,7 @@ import {
   sanitizeUpstreamError,
   validateCustomEndpointUrl,
 } from '@/lib/security';
+import { guardApiRequest } from '@/lib/api-guard';
 
 export const runtime = 'nodejs';
 
@@ -306,6 +307,9 @@ const SSE_HEADERS = {
 };
 
 export async function POST(req: Request) {
+  const guard = guardApiRequest(req, 'chat');
+  if (!guard.ok) return guard.response;
+
   const parsedBody = await readJsonBodyWithLimit<ChatRequestBody>(req, MAX_CHAT_BODY_BYTES);
   if (!parsedBody.ok) {
     return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
@@ -657,5 +661,5 @@ export async function POST(req: Request) {
     },
   });
 
-  return new Response(stream, { headers: SSE_HEADERS });
+  return new Response(stream, { headers: { ...SSE_HEADERS, ...guard.headers } });
 }
