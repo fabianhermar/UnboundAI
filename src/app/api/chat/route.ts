@@ -13,6 +13,7 @@ import {
 import { guardApiRequest } from '@/lib/api-guard';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 const VALID_ROLES = new Set(['system', 'user', 'assistant'] as const);
 const MAX_CHAT_BODY_BYTES = 8 * 1024 * 1024; // 8 MB

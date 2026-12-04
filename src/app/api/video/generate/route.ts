@@ -10,6 +10,7 @@ import {
 import { guardApiRequest } from '@/lib/api-guard';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 const VALID_ASPECT_RATIOS = new Set(['16:9', '9:16', '1:1'] as const);
 type ValidAspectRatio = '16:9' | '9:16' | '1:1';

@@ -28,8 +28,8 @@ const RATE_TIERS: Record<ApiRateTierName, RateTier> = {
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function getClientIp(req: Request): string {
-  const cfIp = req.headers.get('cf-connecting-ip');
-  if (cfIp) return cfIp.trim().slice(0, 64);
+  const vercelIp = req.headers.get('x-vercel-forwarded-for');
+  if (vercelIp) return vercelIp.split(',')[0].trim().slice(0, 64);
   const realIp = req.headers.get('x-real-ip');
   if (realIp) return realIp.trim().slice(0, 64);
   const forwarded = req.headers.get('x-forwarded-for');

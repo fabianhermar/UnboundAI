@@ -9,6 +9,7 @@ import {
 import { guardApiRequest } from '@/lib/api-guard';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 const MAX_IMAGE_RESPONSE_BYTES = 12 * 1024 * 1024; // 12 MB cap
 

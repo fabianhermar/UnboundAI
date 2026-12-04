@@ -116,8 +116,8 @@ export function isCloudMetadataIp(rawIp: string): boolean {
 }
 
 /**
- * Resolves A and AAAA DNS records via Cloudflare DNS-over-HTTPS (works natively on
- * Cloudflare Pages/Workers, Edge Runtime, and Node.js without node:dns).
+ * Resolves A and AAAA DNS records via DNS-over-HTTPS with Node.js dns.lookup fallback
+ * (ideal for Vercel Serverless Node.js runtime).
  */
 async function resolveHostIpsViaDoH(host: string): Promise<string[]> {
   const queryType = async (type: 'A' | 'AAAA'): Promise<string[]> => {
@@ -140,7 +140,17 @@ async function resolveHostIpsViaDoH(host: string): Promise<string[]> {
   };
 
   const [v4, v6] = await Promise.all([queryType('A'), queryType('AAAA')]);
-  return [...v4, ...v6];
+  const combined = [...v4, ...v6];
+  if (combined.length > 0) return combined;
+
+  // Fallback to native Node.js DNS resolver on Vercel Node runtime
+  try {
+    const dns = await import('node:dns/promises');
+    const records = await dns.lookup(host, { all: true, verbatim: true });
+    return records.map((r) => r.address);
+  } catch {
+    return [];
+  }
 }
 
 function validateUrlSyntax(
