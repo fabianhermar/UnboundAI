@@ -15,7 +15,7 @@
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.5-050507?style=for-the-badge&logo=next.js&logoColor=FAF0DA" alt="Next.js 16.5" /></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.3-050507?style=for-the-badge&logo=react&logoColor=DEC08A" alt="React 19.3" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-7.0-050507?style=for-the-badge&logo=typescript&logoColor=DEC08A" alt="TypeScript" /></a>
-  <a href="https://developers.cloudflare.com/workers/"><img src="https://img.shields.io/badge/Cloudflare-Workers%20%2F%20OpenNext-050507?style=for-the-badge&logo=cloudflare&logoColor=F38020" alt="Cloudflare Workers" /></a>
+  <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Deploy-Vercel-050507?style=for-the-badge&logo=vercel&logoColor=FAF0DA" alt="Deploy on Vercel" /></a>
   <a href="#arquitectura-de-privacidad"><img src="https://img.shields.io/badge/Privacidad-0%20KB%20Server%20Log-7C5C2C?style=for-the-badge" alt="Zero Retention" /></a>
 </p>
 
@@ -26,7 +26,7 @@
   <a href="#seguridad-en-profundidad"><strong>Seguridad</strong></a> ·
   <a href="#catalogo-de-12-minds-especialistas"><strong>12 Minds</strong></a> ·
   <a href="#kit-de-marca-oficial"><strong>Kit de Marca</strong></a> ·
-  <a href="#despliegue-en-cloudflare"><strong>Cloudflare</strong></a>
+  <a href="#despliegue-en-vercel"><strong>Vercel</strong></a>
 </p>
 
 <br />
@@ -136,9 +136,9 @@ flowchart LR
 
 | Capa | Medidas implementadas | Archivos clave |
 | --- | --- | --- |
-| **Cabeceras HTTP & CSP** | `Content-Security-Policy` estricta, `HSTS` (2 años + preload), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `COOP`/`CORP: same-origin`, `Permissions-Policy` y `Cache-Control: no-store` en `/api/*`. | [next.config.ts](next.config.ts), [public/_headers](public/_headers) |
-| **Proxy, Auth & Rate-Limit** | Guardia **Same-Origin / Anti-CSRF** (`Origin` + `Sec-Fetch-Site`), autenticación opcional `UNBOUND_ACCESS_TOKEN` en tiempo constante, pre-validación de `Content-Length` y rate-limiting por coste (`video`: 10/m, `images`: 15/m, `search`: 25/m, `chat`: 35/m). | [src/proxy.ts](src/proxy.ts) |
-| **Anti-SSRF profundo** | Bloqueo completo de IPv4/IPv6 privadas y reservadas (RFC 1918, loopback, CGNAT, metadatos cloud, ULA, IPv4-mapeado en IPv6), resolución DNS vía **Cloudflare DoH**, bloqueo de credenciales en URL, validación manual de redirecciones (máx. 2 saltos), límite de 512 KB en scraping y `global_fetch_strictly_public` en Workers. | [src/lib/security.ts](src/lib/security.ts), [src/lib/scrape.ts](src/lib/scrape.ts), [wrangler.jsonc](wrangler.jsonc) |
+| **Cabeceras HTTP & CSP** | `Content-Security-Policy` estricta, `HSTS` (2 años + preload), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `COOP`/`CORP: same-origin`, `Permissions-Policy` y `Cache-Control: no-store` en `/api/*`. | [next.config.ts](next.config.ts) |
+| **Guardia API, Auth & Rate-Limit** | Guardia **Same-Origin / Anti-CSRF** (`Origin` + `Sec-Fetch-Site`), autenticación opcional `UNBOUND_ACCESS_TOKEN` en tiempo constante, pre-validación de `Content-Length` y rate-limiting por coste (`video`: 10/m, `images`: 15/m, `search`: 25/m, `chat`: 35/m). | [src/lib/api-guard.ts](src/lib/api-guard.ts) |
+| **Anti-SSRF profundo** | Bloqueo completo de IPv4/IPv6 privadas y reservadas (RFC 1918, loopback, CGNAT, metadatos cloud, ULA, IPv4-mapeado en IPv6), resolución DNS vía **DoH**, bloqueo de credenciales en URL, validación manual de redirecciones (máx. 2 saltos) y límite de 512 KB en scraping. | [src/lib/security.ts](src/lib/security.ts), [src/lib/scrape.ts](src/lib/scrape.ts) |
 | **Endurecimiento de APIs** | Límite estricto de body JSON (`readJsonBodyWithLimit`), sanitización de mensajes/adjuntos, validación `data:image/*` (rechaza SVG), `AbortSignal.timeout`, redacción de claves en errores upstream (`sanitizeUpstreamError`) y 100% Web Standard APIs (sin `node:dns`, `node:net` ni `Buffer`). | [src/app/api/](src/app/api/) |
 | **Sandbox & Cliente** | `iframe` sandboxed con **CSP inyectada** (bloquea exfiltración de red), `securityLevel: 'strict'` en Mermaid, toggle para desactivar JS en artefactos HTML, enlaces Markdown restringidos a `http:`/`https:`/`mailto:` y validación de backups/adjuntos. | [ArtifactPreviewModal.tsx](src/components/ArtifactPreviewModal.tsx), [SettingsModal.tsx](src/components/SettingsModal.tsx), [src/lib/db.ts](src/lib/db.ts) |
 
@@ -187,29 +187,24 @@ Abre `http://localhost:3000` (Landing), `http://localhost:3000/chat` (Workspace)
 
 ---
 
-## Despliegue en Cloudflare
+## Despliegue en Vercel
 
-UnboundAI está configurado para desplegarse en el borde global de **Cloudflare Workers** mediante **`@opennextjs/cloudflare`** ([wrangler.jsonc](wrangler.jsonc), [open-next.config.ts](open-next.config.ts) y [public/_headers](public/_headers)).
+UnboundAI está configurado de forma nativa para **Vercel** ([vercel.json](vercel.json)), con soporte completo para **Next.js 16.5**, **Streaming SSE** (`maxDuration = 60` en rutas de chat, imagen y video), **View Transitions** y cabeceras HTTP de seguridad en [next.config.ts](next.config.ts).
 
-### Opción 1: Cloudflare Workers Builds (CI/CD desde GitHub — Recomendado)
-1. Sube este repositorio a GitHub.
-2. En **Cloudflare Dashboard → Workers & Pages → Create → Import a repository**, conecta el repositorio.
-3. Configura:
-   - **Build command**: `pnpm cf:build`
-   - **Deploy command**: `npx wrangler deploy`
-4. Configura tus secretos opcionales (`UNBOUND_ACCESS_TOKEN`, `OPENROUTER_API_KEY`, `VENICE_API_KEY`) en **Settings → Variables and Secrets**.
+### Opción 1: Despliegue automático desde GitHub (Recomendado)
+1. Importa este repositorio en [vercel.com/new](https://vercel.com/new).
+2. Vercel detectará automáticamente `vercel.json` (`framework: nextjs`, `pnpm install --frozen-lockfile`, `pnpm build`).
+3. (Opcional) Configura tus variables de entorno en **Project Settings → Environment Variables** (`OPENROUTER_API_KEY`, `VENICE_API_KEY`, `UNBOUND_ACCESS_TOKEN`, `UNBOUND_ALLOW_LOCAL_CUSTOM_ENDPOINT=false`).
+4. Haz clic en **Deploy**.
 
 > [!TIP]
-> Como los *isolates* de Cloudflare se distribuyen globalmente, añade una regla gratuita de **WAF Rate Limiting** sobre `/api/*` (por ejemplo, 40 req/min por IP) en el panel de Cloudflare para complementar el rate-limiter por instancia de `src/proxy.ts` con bloqueo global en toda la red.
+> Para reforzar aún más el rate-limiting en despliegues públicos de alto tráfico, puedes activar **Vercel Firewall** sobre `/api/*` en el panel de Vercel para complementar el rate-limiter integrado en [src/lib/api-guard.ts](src/lib/api-guard.ts).
 
-### Opción 2: Despliegue manual desde CLI (Linux / macOS / WSL / Windows con Modo Desarrollador)
+### Opción 2: Despliegue desde CLI
 
 ```bash
-pnpm cf:deploy
+npx vercel --prod
 ```
-
-> [!WARNING]
-> Al compilar con `@opennextjs/cloudflare` en **Windows** (especialmente dentro de carpetas sincronizadas con OneDrive), `pnpm` puede lanzar `EPERM: operation not permitted, symlink` si no está activado el **Modo para desarrolladores** de Windows. Para evitarlo, usa **Cloudflare Workers Builds** (compila en Linux) o ejecuta el build desde **WSL**.
 
 ---
 
@@ -221,10 +216,6 @@ pnpm cf:deploy
 | `pnpm build` | Compila la aplicación para producción |
 | `pnpm start` | Inicia el servidor Next.js compilado |
 | `pnpm typecheck` | Ejecuta validación estricta de TypeScript (`tsc --noEmit`) |
-| `pnpm cf:build` | Compila y empaqueta el bundle `.open-next` para Cloudflare |
-| `pnpm cf:preview` | Compila y previsualiza localmente en `workerd` |
-| `pnpm cf:deploy` | Compila y despliega a Cloudflare Workers |
-| `pnpm cf:types` | Regenera `cloudflare-env.d.ts` desde `wrangler.jsonc` |
 
 ---
 
