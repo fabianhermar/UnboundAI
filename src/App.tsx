@@ -102,6 +102,7 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
   const textModels = useMemo(() => catalog.filter((m) => m.modality === 'text'), [catalog]);
   const imageModels = useMemo(() => catalog.filter((m) => m.modality === 'image'), [catalog]);
   const videoModels = useMemo(() => catalog.filter((m) => m.modality === 'video'), [catalog]);
+  const audioModels = useMemo(() => catalog.filter((m) => m.modality === 'audio'), [catalog]);
 
   // Global Ctrl+K / Cmd+K Command Palette shortcut
   useEffect(() => {
@@ -475,7 +476,7 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#070709] text-zinc-100">
+    <div className="flex h-screen w-full overflow-hidden bg-[#07070A] text-[#F5F2EB]">
       {/* Desktop Sidebar */}
       <div className="hidden md:block">
         <Sidebar
@@ -517,24 +518,24 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
         </div>
       )}
 
-      {/* Floating Rounded Main Canvas (Venice style) */}
-      <main className="flex min-w-0 flex-1 flex-col md:p-2 md:pl-0">
-        <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#070709] px-3 py-2 md:hidden">
+      {/* Main Workspace Canvas */}
+      <main className="flex min-w-0 flex-1 flex-col bg-[#07070A]">
+        <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#0B0D11] px-4 py-3 md:hidden">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/5"
+            className="rounded-[10px] p-1.5 text-[#D4D4D8] hover:bg-white/[0.06]"
             aria-label="Abrir menú"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="font-display text-lg font-semibold tracking-tight text-white">
-            Unbound<span className="text-[#d6b47c]">AI</span>
+          <span className="font-display text-[19px] font-semibold tracking-[-0.03em] text-[#F5F2EB]">
+            UnboundAI
           </span>
           <div className="w-8" />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden bg-[#0b0d11] md:rounded-2xl md:border md:border-white/[0.07]">
+        <div className="min-h-0 flex-1 overflow-hidden bg-[#07070A]">
           <ViewTransition
             key={activeTab}
             enter={{ 'tab-switch': 'tab-crossfade', default: 'none' }}
@@ -598,7 +599,10 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
                   onRegenerateLast={handleRegenerateLast}
                   onStopStreaming={() => abortRef.current?.abort()}
                   onOpenSettings={() => setSettingsOpen(true)}
+                  onOpenCommandPalette={() => setCommandOpen(true)}
+                  onOpenImageStudio={() => handleTabChange('images')}
                   onOpenVideoStudio={() => handleTabChange('video')}
+                  onOpenCharacters={() => handleTabChange('characters')}
                   initialPrompt={initialPrompt}
                 />
               )}
@@ -621,7 +625,9 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
                 />
               )}
 
-              {activeTab === 'audio' && <AudioStudio />}
+              {activeTab === 'audio' && (
+                <AudioStudio audioModels={audioModels} settings={settings} />
+              )}
 
               {activeTab === 'characters' && (
                 <CharactersView

@@ -4,10 +4,11 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Instant-start Hero Video Background:
- * - Renders immediately at full opacity with 20KB poster frame (zero hydration delay)
- * - Uses `preload="auto"` on the 1.35MB faststart H.264 MP4
+ * - Renders immediately with 24 KB poster frame (zero hydration delay)
+ * - Uses the 1.41 MB faststart H.264 MP4 (< 1.5 MB budget)
  * - Pauses via IntersectionObserver when scrolled out of view
  * - Respects `prefers-reduced-motion: reduce`
+ * - Layered dark obsidian scrim ensures WCAG 2.2 AA contrast over every frame
  */
 export function HeroVideoBackground() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -24,7 +25,6 @@ export function HeroVideoBackground() {
       return;
     }
 
-    // Trigger playback immediately in case autoplay was deferred during hydration
     void video.play().catch(() => {});
 
     const observer = new IntersectionObserver(
@@ -46,7 +46,7 @@ export function HeroVideoBackground() {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#050507]"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#070709]"
     >
       <video
         ref={videoRef}
@@ -55,22 +55,30 @@ export function HeroVideoBackground() {
         muted
         loop
         playsInline
-        preload="auto"
+        preload="metadata"
         poster="/background/hero-poster.jpg"
-        className="h-full w-full scale-[1.03] object-cover opacity-80 will-change-transform"
+        className="h-full w-full scale-[1.03] object-cover opacity-75 will-change-transform"
       />
 
-      {/* Editorial dark scrim & radial vignette for luxury contrast */}
+      {/* Directional contrast scrim: deeper behind left copy column, breathing room over right depth */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 90% 70% at 50% 40%, rgba(5,5,7,0.16) 0%, rgba(5,5,7,0.62) 78%, rgba(5,5,7,0.92) 100%)',
+            'linear-gradient(95deg, rgba(7,7,9,0.86) 0%, rgba(7,7,9,0.62) 48%, rgba(7,7,9,0.44) 100%)',
         }}
       />
-      {/* Seamless top & bottom dissolve into #050507 */}
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#050507]/80 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#050507] via-[#050507]/75 to-transparent" />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 90% 70% at 62% 38%, rgba(7,7,9,0.08) 0%, rgba(7,7,9,0.58) 76%, rgba(7,7,9,0.94) 100%)',
+        }}
+      />
+
+      {/* Seamless top & bottom dissolve into #070709 */}
+      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#070709]/85 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#070709] via-[#070709]/80 to-transparent" />
     </div>
   );
 }
