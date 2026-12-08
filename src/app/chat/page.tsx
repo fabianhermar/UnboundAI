@@ -2,12 +2,14 @@ import { ViewTransition } from 'react';
 import type { Metadata } from 'next';
 import { App } from '@/App';
 import type { ActiveTab } from '@/components/Sidebar';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'UnboundAI — Workspace Agéntico',
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Espacio de trabajo — UnboundAI',
   description:
-    'Chat agéntico sin censura, generador de imágenes integrado, Studio, Video IA y Minds en privacidad local-first.',
-};
+    'Chat con modo agente, Studio de imágenes, Video, Audio y Minds con almacenamiento local en tu navegador y soporte para tu propia API key.',
+  path: '/chat',
+});
 
 const VALID_TABS: ActiveTab[] = ['chat', 'images', 'video', 'audio', 'characters'];
 

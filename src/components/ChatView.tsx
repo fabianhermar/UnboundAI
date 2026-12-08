@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useRef, useEffect } from 'react';
 import {
   ArrowUp,
   Square,
@@ -17,8 +16,6 @@ import {
   SlidersHorizontal,
   Download,
   ExternalLink,
-  Bot,
-  MessageSquare,
   Brain,
   ChevronDown,
   ChevronRight,
@@ -30,12 +27,8 @@ import {
   Loader2,
   CheckCircle2,
   Image as ImageIcon,
-  Film,
+  Video,
   Sparkles,
-  KeyRound,
-  Zap,
-  Coins,
-  Crown,
 } from 'lucide-react';
 import type { AIModel } from '@/shared/models';
 import type {
@@ -52,32 +45,15 @@ import { readFileAsDataUrl } from '@/lib/utils/files';
 import { ModelSelector } from './ModelSelector';
 import { ArtifactPreviewModal } from './ArtifactPreviewModal';
 import { UnboundLogo } from './UnboundLogo';
-import { HeroVideoBackground } from './HeroVideoBackground';
 import { ChatParamsDrawer } from './chat/ChatParamsDrawer';
 import { extractThinkAndContent, MarkdownMessage } from './chat/MarkdownMessage';
-
-type ExecutionProfile = 'quality' | 'speed' | 'cost';
-
-const EXECUTION_PROFILES: Record<
-  ExecutionProfile,
-  { label: string; desc: string; icon: typeof Crown }
-> = {
-  quality: {
-    label: 'Calidad',
-    desc: 'El mejor modelo para cada trabajo',
-    icon: Crown,
-  },
-  speed: {
-    label: 'Velocidad',
-    desc: 'Modelos más rápidos, esperas más cortas',
-    icon: Zap,
-  },
-  cost: {
-    label: 'Coste',
-    desc: 'Menos créditos por ejecución',
-    icon: Coins,
-  },
-};
+import {
+  getSavedVoiceGender,
+  saveVoiceGender,
+  speakNaturalSpanish,
+  type SpeechController,
+  type VoiceGender,
+} from '@/lib/tts';
 
 interface ChatViewProps {
   messages: ChatMessage[];
@@ -122,7 +98,10 @@ interface ChatViewProps {
   onRegenerateLast: () => Promise<void>;
   onStopStreaming: () => void;
   onOpenSettings: () => void;
+  onOpenCommandPalette: () => void;
+  onOpenImageStudio: () => void;
   onOpenVideoStudio: () => void;
+  onOpenCharacters: () => void;
   initialPrompt?: string;
 }
 
@@ -169,7 +148,10 @@ export function ChatView({
   onRegenerateLast,
   onStopStreaming,
   onOpenSettings,
+  onOpenCommandPalette,
+  onOpenImageStudio,
   onOpenVideoStudio,
+  onOpenCharacters,
   initialPrompt,
 }: ChatViewProps) {
   const [input, setInput] = useState(initialPrompt ?? '');
@@ -183,17 +165,13 @@ export function ChatView({
   );
   const [isListening, setIsListening] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
-  const [execProfile, setExecProfile] = useState<ExecutionProfile>('quality');
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [profilePos, setProfilePos] = useState<{ left: number; top?: number; bottom?: number } | null>(
-    null
-  );
+  const [voiceGender, setVoiceGender] = useState<VoiceGender>(() => getSavedVoiceGender());
+  const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>('');
 
-  const profileBtnRef = useRef<HTMLButtonElement>(null);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const speechRef = useRef<SpeechController | null>(null);
 
   const isHeroEmpty = messages.length === 0 && !isStreaming;
   const hasRealKey = Boolean(
@@ -206,83 +184,12 @@ export function ChatView({
 
   useEffect(() => {
     return () => {
+      speechRef.current?.stop();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, []);
-
-  const updateProfilePos = useCallback(() => {
-    const btn = profileBtnRef.current;
-    if (!btn) return;
-    const rect = btn.getBoundingClientRect();
-    const width = 280;
-    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-    const spaceBelow = window.innerHeight - rect.bottom;
-    if (spaceBelow < 220 && rect.top > spaceBelow) {
-      setProfilePos({ left, bottom: window.innerHeight - rect.top + 8 });
-    } else {
-      setProfilePos({ left, top: rect.bottom + 8 });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!profileMenuOpen) return;
-    updateProfilePos();
-    function onDown(e: MouseEvent) {
-      const t = e.target as Node;
-      if (profileBtnRef.current?.contains(t) || profileMenuRef.current?.contains(t)) return;
-      setProfileMenuOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setProfileMenuOpen(false);
-    }
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    window.addEventListener('resize', updateProfilePos);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', updateProfilePos);
-    };
-  }, [profileMenuOpen, updateProfilePos]);
-
-  function selectExecutionProfile(profile: ExecutionProfile) {
-    setExecProfile(profile);
-    setProfileMenuOpen(false);
-
-    // Smartly suggest a matching model if the user already configured API keys
-    if (!hasRealKey) return;
-    const hasVenice = Boolean(settings.veniceKey.trim());
-    const hasOR = Boolean(settings.openrouterKey.trim());
-
-    if (profile === 'cost') {
-      const freeMatch = textModels.find((m) => m.provider === 'openrouter' && m.isFree);
-      if (hasOR && freeMatch) {
-        onModelChange(freeMatch.id);
-        return;
-      }
-    } else if (profile === 'speed') {
-      const fastMatch = textModels.find(
-        (m) =>
-          ((hasVenice && m.provider === 'venice') || (hasOR && m.provider === 'openrouter')) &&
-          /flash|lightning|turbo|mini|nano/i.test(m.apiModelId)
-      );
-      if (fastMatch) {
-        onModelChange(fastMatch.id);
-        return;
-      }
-    } else if (profile === 'quality') {
-      const bestMatch = textModels.find(
-        (m) =>
-          (hasVenice && m.apiModelId === 'venice-uncensored-1-2') ||
-          (hasOR && /ultra|gemma-4-31b/i.test(m.apiModelId))
-      );
-      if (bestMatch) {
-        onModelChange(bestMatch.id);
-      }
-    }
-  }
 
   function toggleSpeechRecognition() {
     if (typeof window === 'undefined') return;
@@ -338,21 +245,47 @@ export function ChatView({
     rec.start();
   }
 
-  function toggleSpeak(msgId: string, text: string) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (speakingMsgId === msgId) {
-      window.speechSynthesis.cancel();
+  function handleSelectVoiceGender(next: VoiceGender) {
+    setVoiceGender(next);
+    saveVoiceGender(next);
+    if (speakingMsgId) {
+      speechRef.current?.stop();
       setSpeakingMsgId(null);
+      setActiveVoiceLabel('');
+    }
+  }
+
+  async function toggleSpeak(msgId: string, text: string) {
+    if (speakingMsgId === msgId) {
+      speechRef.current?.stop();
+      speechRef.current = null;
+      setSpeakingMsgId(null);
+      setActiveVoiceLabel('');
       return;
     }
-    window.speechSynthesis.cancel();
-    const clean = text.replace(/[#*`>_~]/g, ' ').slice(0, 3500);
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = 'es-ES';
-    utter.onend = () => setSpeakingMsgId(null);
-    utter.onerror = () => setSpeakingMsgId(null);
+    speechRef.current?.stop();
+    speechRef.current = null;
     setSpeakingMsgId(msgId);
-    window.speechSynthesis.speak(utter);
+    setActiveVoiceLabel('');
+
+    const controller = await speakNaturalSpanish({
+      text,
+      gender: voiceGender,
+      veniceApiKey: settings.veniceKey.trim() || undefined,
+      veniceModelId: settings.veniceKey.trim() ? 'tts-kokoro' : undefined,
+      appAccessToken: settings.appAccessToken,
+      onStatus: (status) => setActiveVoiceLabel(status),
+      onStart: (label) => setActiveVoiceLabel(label),
+      onEnd: () => {
+        setSpeakingMsgId(null);
+        setActiveVoiceLabel('');
+      },
+      onError: () => {
+        setSpeakingMsgId(null);
+        setActiveVoiceLabel('');
+      },
+    });
+    speechRef.current = controller;
   }
 
   const maxInputChars = settings.maxInputChars ?? 12000;
@@ -457,39 +390,39 @@ export function ChatView({
   const lastMessage = messages[messages.length - 1];
   const canRegenerate = !isStreaming && lastMessage?.role === 'assistant';
   const liveParsed = extractThinkAndContent(streamingText, streamingReasoning);
-  const ActiveProfileIcon = EXECUTION_PROFILES[execProfile].icon;
 
   const composerCard = (
-    <div className="w-full max-w-[700px] mx-auto">
+    <div className="mx-auto w-full max-w-[820px]">
       {attachmentNotice && (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200">
+        <div className="mb-2.5 flex items-center justify-between gap-2 rounded-[14px] border border-[#D6B47C]/30 bg-[#D6B47C]/10 px-3.5 py-2 text-[12px] text-[#FAF0DA]">
           <span>{attachmentNotice}</span>
           <button
             type="button"
             onClick={() => setAttachmentNotice(null)}
-            className="text-amber-300 hover:text-white"
+            className="text-[#DEC08A] hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
+
       {attachments.length > 0 && (
-        <div className="mb-2 flex flex-wrap gap-2">
+        <div className="mb-2.5 flex flex-wrap gap-2">
           {attachments.map((att) => (
             <div
               key={att.id}
-              className="animate-modal-pop flex items-center gap-2 rounded-xl border border-[#D6B47C]/25 bg-[#141317]/90 px-2.5 py-1.5 text-xs text-zinc-200 backdrop-blur"
+              className="animate-modal-pop flex items-center gap-2 rounded-[12px] border border-[#DEC08A]/25 bg-[#12141A] px-3 py-1.5 text-[12px] text-[#F5F2EB]"
             >
               {att.type === 'image' && att.dataUrl ? (
                 <img src={att.dataUrl} alt={att.name} className="h-7 w-7 rounded object-cover" />
               ) : (
-                <FileText className="h-4 w-4 text-[#d6b47c]" />
+                <FileText className="h-4 w-4 text-[#DEC08A]" />
               )}
               <span className="max-w-[140px] truncate">{att.name}</span>
               <button
                 type="button"
                 onClick={() => setAttachments((prev) => prev.filter((a) => a.id !== att.id))}
-                className="rounded p-0.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+                className="rounded p-0.5 text-[#8B8B95] hover:bg-white/10 hover:text-[#F5F2EB]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -498,302 +431,210 @@ export function ChatView({
         </div>
       )}
 
-      {/* Floating Glassmorphic Composer Shell */}
-      <div className="overflow-hidden rounded-[26px] border border-[#DEC08A]/20 bg-[#111217]/85 shadow-[0_24px_80px_rgba(0,0,0,0.7)] backdrop-blur-2xl transition-all duration-300 focus-within:border-[#DEC08A]/45 focus-within:shadow-[0_24px_90px_rgba(0,0,0,0.8),0_0_40px_rgba(214,180,124,0.1)]">
-        {isHeroEmpty && !hasRealKey && (
-          <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-white/[0.03] px-4 py-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d6b47c]/15 text-[#d6b47c]">
-                <KeyRound className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0 text-left">
-                <div className="truncate text-xs font-medium text-zinc-100">Modo Demo activo</div>
-                <div className="truncate text-[11px] text-zinc-400">
-                  Conecta OpenRouter gratis ($0) o Venice API para modelos sin censura.
-                </div>
-              </div>
-            </div>
+      <form
+        onSubmit={handleSubmit}
+        className="w-full rounded-[26px] border border-white/[0.15] bg-[#12141A] px-[18px] pb-[14px] pt-[18px] shadow-[0_30px_80px_-30px_#000000] transition-colors focus-within:border-[#DEC08A]/45"
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept="image/*,.txt,.md,.json,.csv,.js,.ts,.tsx,.py,.html,.css,.sql,.xml"
+          onChange={(e) => void handleFileSelect(e)}
+          className="hidden"
+        />
+
+        <label htmlFor="ws-prompt" className="sr-only">
+          Escribe tu mensaje
+        </label>
+        <textarea
+          id="ws-prompt"
+          rows={isHeroEmpty ? 3 : 2}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Pregunta, pide una imagen o escribe / para ver comandos…"
+          className={`max-h-44 w-full resize-none bg-transparent px-2 py-1.5 leading-[1.55] text-[#F5F2EB] placeholder-[#8B8B95] focus:outline-none ${
+            isHeroEmpty ? 'text-[18px]' : 'text-[15px]'
+          }`}
+        />
+
+        {input.length > Math.floor(maxInputChars * 0.7) && (
+          <div
+            className={`mb-1.5 flex items-center justify-end px-2 font-mono text-[11px] ${
+              isOverInputLimit ? 'text-[#FB7185]' : 'text-[#8B8B95]'
+            }`}
+          >
+            {input.length.toLocaleString()} / {maxInputChars.toLocaleString()} caracteres
+            {isOverInputLimit ? ' · Límite superado' : ''}
+          </div>
+        )}
+
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={onOpenSettings}
-              className="unbound-gold-btn shrink-0 rounded-full px-3.5 py-1 text-xs font-semibold transition"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Adjuntar archivo"
+              title="Adjuntar imagen o documento"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-white/[0.1] bg-transparent text-[#B4B4BC] transition-colors hover:border-white/25 hover:text-[#F5F2EB]"
             >
-              Configurar API
+              <Paperclip className="h-[18px] w-[18px]" strokeWidth={1.7} />
             </button>
-          </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="p-3.5">
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept="image/*,.txt,.md,.json,.csv,.js,.ts,.tsx,.py,.html,.css,.sql,.xml"
-            onChange={(e) => void handleFileSelect(e)}
-            className="hidden"
-          />
-
-          <textarea
-            rows={isHeroEmpty ? 2 : 1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              agentMode
-                ? 'Generar imágenes a partir de descripciones, buscar o preguntar cualquier cosa...'
-                : 'Escribe tu mensaje sin restricciones...'
-            }
-            className="max-h-40 w-full resize-none bg-transparent px-1.5 pt-0.5 pb-2 text-[14px] text-zinc-100 placeholder-zinc-500 focus:outline-none"
-          />
-
-          {input.length > Math.floor(maxInputChars * 0.7) && (
-            <div
-              className={`mb-1 flex items-center justify-end px-1.5 font-mono text-[10px] ${
-                isOverInputLimit ? 'text-rose-400' : 'text-zinc-500'
+            <button
+              type="button"
+              onClick={toggleSpeechRecognition}
+              aria-label={isListening ? 'Detener dictado' : 'Dictar por voz'}
+              title={isListening ? 'Detener dictado' : 'Dictar por voz'}
+              className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border transition-colors ${
+                isListening
+                  ? 'animate-pulse border-[#FB7185]/50 bg-[#FB7185]/20 text-[#FDA4AF]'
+                  : 'border-white/[0.1] bg-transparent text-[#B4B4BC] hover:border-white/25 hover:text-[#F5F2EB]'
               }`}
             >
-              {input.length.toLocaleString()} / {maxInputChars.toLocaleString()} caracteres
-              {isOverInputLimit ? ' · Límite superado (ajustable en ⚙️)' : ''}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {/* Multimedia Attach */}
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.03] text-zinc-300 transition hover:border-[#DEC08A]/40 hover:bg-white/[0.08] hover:text-[#FAF0DA]"
-                title="Agregar elemento multimedia (imágenes o documentos)"
-              >
-                <Paperclip className="h-3.5 w-3.5" />
-              </button>
-
-              {/* Agent / Classic Selector */}
-              <button
-                type="button"
-                onClick={() => onToggleAgentMode(!agentMode)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                  agentMode
-                    ? 'border-[#D6B47C]/35 bg-[#D6B47C]/15 text-[#FAF0DA]'
-                    : 'border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
-                }`}
-                title="Cambiar entre Agente automático y Chat clásico"
-              >
-                {agentMode ? (
-                  <Bot className="h-3.5 w-3.5 text-[#DEC08A]" />
-                ) : (
-                  <MessageSquare className="h-3.5 w-3.5" />
-                )}
-                <span>{agentMode ? 'Agente' : 'Clásico'}</span>
-              </button>
-
-              {/* Quality / Speed / Cost Selector */}
-              <button
-                ref={profileBtnRef}
-                type="button"
-                onClick={() => setProfileMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-[#DEC08A]/35 hover:bg-white/[0.08]"
-                title="Elegir prioridad: Calidad, Velocidad o Coste"
-              >
-                <ActiveProfileIcon className="h-3.5 w-3.5 text-[#DEC08A]" />
-                <span>{EXECUTION_PROFILES[execProfile].label}</span>
-                <ChevronDown
-                  className={`h-3 w-3 text-zinc-400 transition-transform ${
-                    profileMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {/* Model Selector */}
-              <ModelSelector
-                models={textModels}
-                selectedId={modelId}
-                onSelect={onModelChange}
-                compact
-              />
-
-              {/* Web Search Toggle */}
-              <button
-                type="button"
-                onClick={onToggleWebSearch}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                  webSearchEnabled
-                    ? 'border-[#d6b47c]/40 bg-[#d6b47c]/15 text-[#e8cba0]'
-                    : 'border-transparent text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200'
-                }`}
-                title="Forzar búsqueda web privada"
-              >
-                <Globe className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Web</span>
-              </button>
-            </div>
-
-            {/* Circular Ivory/Gold Action Button */}
-            <div className="flex items-center gap-1.5">
-              {isStreaming ? (
-                <button
-                  type="button"
-                  onClick={onStopStreaming}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/20 text-rose-300 transition hover:scale-105 hover:bg-rose-500/30"
-                  title="Detener generación"
-                >
-                  <Square className="h-3.5 w-3.5 fill-current" />
-                </button>
-              ) : input.trim() || attachments.length > 0 ? (
-                <button
-                  type="submit"
-                  className="unbound-gold-btn flex h-9 w-9 items-center justify-center rounded-full transition duration-200 hover:scale-105 active:scale-95"
-                  title="Enviar"
-                >
-                  <ArrowUp className="h-4 w-4 stroke-[2.4]" />
-                </button>
+              {isListening ? (
+                <MicOff className="h-[18px] w-[18px]" strokeWidth={1.7} />
               ) : (
-                <button
-                  type="button"
-                  onClick={toggleSpeechRecognition}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full transition duration-200 hover:scale-105 active:scale-95 ${
-                    isListening
-                      ? 'bg-rose-500 text-white animate-pulse'
-                      : 'bg-[#f4f1ea] text-zinc-950 shadow-md hover:bg-white'
-                  }`}
-                  title={isListening ? 'Detener dictado' : 'Dictar por voz'}
-                >
-                  {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </button>
+                <Mic className="h-[18px] w-[18px]" strokeWidth={1.7} />
               )}
-            </div>
-          </div>
-        </form>
-      </div>
+            </button>
 
-      {/* Portal Popover for Quality / Speed / Cost */}
-      {profileMenuOpen &&
-        profilePos &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={profileMenuRef}
-            style={{
-              position: 'fixed',
-              left: profilePos.left,
-              top: profilePos.top,
-              bottom: profilePos.bottom,
-              width: 280,
-            }}
-            className="animate-modal-pop z-[9999] rounded-2xl border border-[#DEC08A]/20 bg-[#0d0e13]/98 p-1.5 shadow-[0_24px_70px_rgba(0,0,0,0.88)] backdrop-blur-2xl"
-          >
-            {(Object.keys(EXECUTION_PROFILES) as ExecutionProfile[]).map((key) => {
-              const item = EXECUTION_PROFILES[key];
-              const Icon = item.icon;
-              const active = execProfile === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => selectExecutionProfile(key)}
-                  className={`flex w-full items-start gap-2.5 rounded-xl p-2.5 text-left transition ${
-                    active
-                      ? 'bg-[#D6B47C]/15 text-[#FAF0DA] ring-1 ring-[#D6B47C]/35'
-                      : 'text-zinc-300 hover:bg-white/[0.05]'
-                  }`}
-                >
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[#DEC08A]">
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-display text-xs font-semibold text-[#FAF0DA]">
-                      {item.label}
-                    </div>
-                    <div className="mt-0.5 text-[11px] leading-snug text-zinc-400">{item.desc}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>,
-          document.body
-        )}
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="h-10 cursor-pointer rounded-[12px] border border-white/[0.1] bg-transparent px-3.5 text-[14px] text-[#B4B4BC] transition-colors hover:border-white/25 hover:text-[#F5F2EB]"
+            >
+              Ctrl K · Buscar
+            </button>
+          </div>
+
+          {isStreaming ? (
+            <button
+              type="button"
+              onClick={onStopStreaming}
+              aria-label="Detener generación"
+              className="flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-[14px] bg-[#FB7185]/20 text-[#FDA4AF] transition-colors hover:bg-[#FB7185]/30"
+            >
+              <Square className="h-4 w-4 fill-current" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={(!input.trim() && attachments.length === 0) || isOverInputLimit}
+              aria-label="Enviar"
+              className="flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-[14px] bg-[#D6B47C] text-[#050507] transition-colors hover:bg-[#DEC08A] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ArrowUp className="h-5 w-5" strokeWidth={2.2} />
+            </button>
+          )}
+        </div>
+      </form>
     </div>
   );
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#090a0e]">
-      {/* Hero Video Background — visible ONLY in empty state, fades smoothly away when chatting */}
-      <div
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
-          isHeroEmpty ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        {isHeroEmpty && <HeroVideoBackground />}
-      </div>
+    <div
+      className="relative flex h-full flex-col overflow-hidden bg-[#07070A] text-[#F5F2EB]"
+      style={
+        isHeroEmpty
+          ? {
+              background:
+                'radial-gradient(60% 50% at 50% 0%, rgba(214, 180, 124, 0.11), transparent 70%), #07070A',
+            }
+          : undefined
+      }
+    >
+      {/* Top Mode & Controls Bar */}
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-[18px] sm:px-8">
+        {/* Mode Segmented Control */}
+        <div className="flex rounded-[12px] border border-white/[0.08] bg-white/[0.04] p-1">
+          <button
+            type="button"
+            onClick={() => onToggleAgentMode(true)}
+            className={`cursor-pointer rounded-[9px] px-[18px] py-2 text-[14px] transition-colors ${
+              agentMode
+                ? 'bg-[#DEC08A]/[0.12] font-semibold text-[#FAF0DA]'
+                : 'font-medium text-[#B4B4BC] hover:text-[#F5F2EB]'
+            }`}
+          >
+            Agente
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleAgentMode(false)}
+            className={`cursor-pointer rounded-[9px] px-[18px] py-2 text-[14px] transition-colors ${
+              !agentMode
+                ? 'bg-[#DEC08A]/[0.12] font-semibold text-[#FAF0DA]'
+                : 'font-medium text-[#B4B4BC] hover:text-[#F5F2EB]'
+            }`}
+          >
+            Chat clásico
+          </button>
+        </div>
 
-      {/* Top Minimal Header */}
-      <header className="relative z-10 flex items-center justify-between gap-2 px-5 py-3.5">
-        <button
-          type="button"
-          onClick={() => onToggleAgentMode(!agentMode)}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DEC08A] transition hover:text-[#FAF0DA]"
-        >
-          {agentMode ? (
-            <>
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>Usar el chat clásico</span>
-              <ExternalLink className="h-3 w-3 opacity-80" />
-            </>
-          ) : (
-            <>
-              <Bot className="h-3.5 w-3.5" />
-              <span>Usar el chat agéntico</span>
-              <ExternalLink className="h-3 w-3 opacity-80" />
-            </>
-          )}
-        </button>
+        {/* Right Controls */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ModelSelector models={textModels} selectedId={modelId} onSelect={onModelChange} compact />
 
-        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleWebSearch}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-[12px] border px-3.5 py-[9px] text-[14px] font-medium transition-colors ${
+              webSearchEnabled
+                ? 'border-[#D6B47C]/[0.27] bg-[#D6B47C]/[0.08] text-[#DEC08A]'
+                : 'border-white/[0.1] bg-[#12141A] text-[#B4B4BC] hover:border-white/20 hover:text-[#F5F2EB]'
+            }`}
+            title="Activar búsqueda web privada"
+          >
+            <Globe className="h-4 w-4" strokeWidth={1.8} />
+            <span>Web</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleIncognito}
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-[12px] border px-3.5 py-[9px] text-[14px] font-medium transition-colors ${
               incognitoMode
-                ? 'border-violet-400/40 bg-violet-500/20 text-violet-200'
-                : 'border-white/[0.08] bg-black/35 text-zinc-400 backdrop-blur hover:text-zinc-100'
+                ? 'border-[#A78BFA]/50 bg-[#A78BFA]/20 text-[#E9D5FF]'
+                : 'border-[#A78BFA]/[0.27] bg-[#A78BFA]/[0.07] text-[#C4B5FD] hover:bg-[#A78BFA]/[0.14]'
             }`}
-            title="Modo Incógnito: no guarda nada en IndexedDB"
+            title="Modo Efímero / Incógnito: no guarda nada en IndexedDB"
           >
-            <EyeOff className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{incognitoMode ? 'Incógnito' : 'Efímero'}</span>
+            {incognitoMode && <EyeOff className="h-3.5 w-3.5" />}
+            <span>{incognitoMode ? 'Incógnito' : 'Efímero'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowParams((v) => !v)}
-            className={`rounded-full border p-1.5 transition ${
+            className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border transition-colors ${
               showParams
-                ? 'border-[#d6b47c]/40 bg-[#d6b47c]/15 text-[#e8cba0]'
-                : 'border-white/[0.08] bg-black/35 text-zinc-400 backdrop-blur hover:text-zinc-100'
+                ? 'border-[#D6B47C]/40 bg-[#D6B47C]/15 text-[#DEC08A]'
+                : 'border-white/[0.1] bg-[#12141A] text-[#B4B4BC] hover:border-white/20 hover:text-[#F5F2EB]'
             }`}
-            title="Temperatura y System Prompt"
+            title="Temperatura, límites y System Prompt"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-4 w-4" />
           </button>
 
           {messages.length > 0 && (
             <button
               type="button"
               onClick={exportChatMarkdown}
-              className="rounded-full border border-white/[0.08] bg-black/35 p-1.5 text-zinc-400 backdrop-blur transition hover:text-zinc-100"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-[12px] border border-white/[0.1] bg-[#12141A] text-[#B4B4BC] transition-colors hover:border-white/20 hover:text-[#F5F2EB]"
               title="Exportar conversación (.md)"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
             </button>
           )}
         </div>
       </header>
 
       {incognitoMode && (
-        <div className="relative z-10 mx-auto mb-1 inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1 text-[11px] text-violet-200 backdrop-blur">
-          <EyeOff className="h-3 w-3" />
-          <span>Modo Incógnito activo: no se guarda en historial local</span>
+        <div className="relative z-10 mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-[#A78BFA]/30 bg-[#A78BFA]/12 px-3.5 py-1 text-[12px] text-[#C4B5FD]">
+          <EyeOff className="h-3.5 w-3.5" />
+          <span>Sesión efímera activa · solo en RAM, sin guardar en historial</span>
         </div>
       )}
 
@@ -821,7 +662,7 @@ export function ChatView({
       )}
 
       {activeCharacter && (
-        <div className="relative z-10 mx-auto mb-2 flex items-center gap-2 rounded-full border border-[#d6b47c]/30 bg-[#14161b]/85 px-3.5 py-1.5 text-xs backdrop-blur">
+        <div className="relative z-10 mx-auto mt-3 flex items-center gap-2 rounded-full border border-[#DEC08A]/30 bg-[#12141A] px-3.5 py-1.5 text-[13px]">
           {activeCharacter.avatarDataUrl ? (
             <img
               src={activeCharacter.avatarDataUrl}
@@ -831,35 +672,38 @@ export function ChatView({
           ) : (
             <span>{activeCharacter.avatarEmoji}</span>
           )}
-          <span className="font-medium text-[#e8cba0]">{activeCharacter.name}</span>
+          <span className="font-medium text-[#FAF0DA]">{activeCharacter.name}</span>
           <button
             type="button"
             onClick={onClearCharacter}
-            className="ml-1 rounded-full p-0.5 text-zinc-400 hover:bg-white/10 hover:text-white"
-            title="Quitar personaje"
+            className="ml-1 rounded-full p-0.5 text-[#8B8B95] hover:bg-white/10 hover:text-[#F5F2EB]"
+            title="Quitar Mind"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      {/* HERO STATE */}
+      {/* EMPTY HERO STATE */}
       {isHeroEmpty ? (
-        <div className="animate-tab-enter relative z-10 flex flex-1 flex-col items-center justify-between px-4 pb-6 pt-4">
-          <div className="flex flex-1 w-full flex-col items-center justify-center -mt-6">
-            <div className="mb-6 text-center">
-              <UnboundLogo size={58} withGlow className="mx-auto" />
-              <h2 className="mt-4 font-display text-3xl sm:text-[42px] font-semibold tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
+        <div className="animate-tab-enter relative z-10 flex flex-1 flex-col overflow-y-auto px-5 pb-12 pt-14 sm:px-8 sm:pt-16">
+          <div className="mx-auto my-auto flex w-full max-w-[820px] flex-col items-center gap-9">
+            <div className="flex flex-col items-center gap-5 text-center">
+              <UnboundLogo size={54} withGlow />
+              <h1 className="font-display text-[clamp(34px,4.4vw,58px)] font-semibold leading-[1.04] tracking-[-0.035em] text-[#F5F2EB] [text-wrap:balance]">
                 {activeCharacter ? activeCharacter.name : 'Tus ideas, sin restricciones.'}
-              </h2>
-              {activeCharacter && (
-                <p className="mt-1.5 text-sm text-zinc-300">{activeCharacter.tagline}</p>
-              )}
+              </h1>
+              <p className="max-w-[520px] text-[17px] leading-[1.6] text-[#A1A1AA]">
+                {activeCharacter
+                  ? activeCharacter.tagline
+                  : 'Escribe, pide una imagen, genera un video o dicta con tu voz. Todo queda en tu navegador.'}
+              </p>
             </div>
 
             {composerCard}
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            {/* 4 Quick Action Cards */}
+            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <button
                 type="button"
                 onClick={() => {
@@ -869,70 +713,76 @@ export function ChatView({
                     []
                   );
                 }}
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#14151a]/80 px-3.5 py-2 text-xs font-medium text-zinc-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#DEC08A]/40 hover:bg-[#1c1a17]"
+                className="flex cursor-pointer flex-col gap-2.5 rounded-[18px] border border-white/[0.08] bg-[#0F1116] p-[18px] text-left transition-colors hover:border-[#DEC08A]/35 hover:bg-[#14161D]"
               >
-                <Globe className="h-3.5 w-3.5 text-[#DEC08A]" />
-                Conocer el mundo
+                <Globe className="h-[22px] w-[22px] text-[#DEC08A]" strokeWidth={1.7} />
+                <span className="text-[15px] font-semibold text-[#F5F2EB]">Conocer el mundo</span>
+                <span className="text-[13px] leading-[1.5] text-[#A1A1AA]">
+                  Busca en la web de forma privada.
+                </span>
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  if (!agentMode) onToggleAgentMode(true);
-                  void onSendMessage(
-                    'Genera una imagen cinematográfica de un faro solitario en un océano oscuro bajo tormenta eléctrica',
-                    []
-                  );
-                }}
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#14151a]/80 px-3.5 py-2 text-xs font-medium text-zinc-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#DEC08A]/40 hover:bg-[#1c1a17]"
+                onClick={onOpenImageStudio}
+                className="flex cursor-pointer flex-col gap-2.5 rounded-[18px] border border-white/[0.08] bg-[#0F1116] p-[18px] text-left transition-colors hover:border-[#DEC08A]/35 hover:bg-[#14161D]"
               >
-                <ImageIcon className="h-3.5 w-3.5 text-[#DEC08A]" />
-                Generar cualquier imagen
+                <ImageIcon className="h-[22px] w-[22px] text-[#DEC08A]" strokeWidth={1.7} />
+                <span className="text-[15px] font-semibold text-[#F5F2EB]">Generar una imagen</span>
+                <span className="text-[13px] leading-[1.5] text-[#A1A1AA]">
+                  Aparece dentro del hilo, en PNG.
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenVideoStudio}
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#14151a]/80 px-3.5 py-2 text-xs font-medium text-zinc-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#DEC08A]/40 hover:bg-[#1c1a17]"
+                className="flex cursor-pointer flex-col gap-2.5 rounded-[18px] border border-white/[0.08] bg-[#0F1116] p-[18px] text-left transition-colors hover:border-[#DEC08A]/35 hover:bg-[#14161D]"
               >
-                <Film className="h-3.5 w-3.5 text-[#DEC08A]" />
-                Crear vídeo de IA
+                <Video className="h-[22px] w-[22px] text-[#DEC08A]" strokeWidth={1.7} />
+                <span className="text-[15px] font-semibold text-[#F5F2EB]">Crear un video</span>
+                <span className="text-[13px] leading-[1.5] text-[#A1A1AA]">
+                  De texto o de una imagen.
+                </span>
               </button>
 
               <button
                 type="button"
-                onClick={() =>
-                  void onSendMessage(
-                    'Sorpréndeme con un relato breve cyberpunk lleno de atmósfera y un diagrama mermaid de su mundo',
-                    []
-                  )
-                }
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#14151a]/80 px-3.5 py-2 text-xs font-medium text-zinc-200 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#DEC08A]/40 hover:bg-[#1c1a17]"
+                onClick={onOpenCharacters}
+                className="flex cursor-pointer flex-col gap-2.5 rounded-[18px] border border-white/[0.08] bg-[#0F1116] p-[18px] text-left transition-colors hover:border-[#DEC08A]/35 hover:bg-[#14161D]"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#FAF0DA]" />
-                Sorpréndeme
+                <Sparkles className="h-[22px] w-[22px] text-[#DEC08A]" strokeWidth={1.7} />
+                <span className="text-[15px] font-semibold text-[#F5F2EB]">Sorpréndeme</span>
+                <span className="text-[13px] leading-[1.5] text-[#A1A1AA]">
+                  Un Mind elige por ti.
+                </span>
               </button>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => onToggleAgentMode(!agentMode)}
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-300/80 transition hover:text-[#FAF0DA]"
-          >
-            <span>
-              {agentMode
-                ? '¿Buscas otros modelos? Ve al chat clásico.'
-                : '¿Quieres herramientas automáticas? Vuelve al chat agéntico.'}
-            </span>
-            <ExternalLink className="h-3 w-3" />
-          </button>
+            {/* Demo Banner Pill */}
+            {!hasRealKey && (
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-[18px] py-3 text-center text-[14px] text-[#B4B4BC]">
+                <span className="inline-flex items-center gap-2 text-[#F5F2EB]">
+                  <span className="h-2 w-2 rounded-full bg-[#DEC08A]" />
+                  Modo demo activo
+                </span>
+                <span>Conecta OpenRouter ($0) o Venice para modelos sin censura.</span>
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="cursor-pointer font-semibold text-[#DEC08A] transition-colors hover:text-[#FAF0DA]"
+                >
+                  Configurar API
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       ) : (
-        /* ACTIVE CONVERSATION STATE (clean dark canvas + iMessage spring animations) */
+        /* ACTIVE CONVERSATION STATE */
         <>
-          <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4">
-            <div className="mx-auto max-w-3xl space-y-5">
+          <div className="relative z-10 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
+            <div className="mx-auto max-w-[820px] space-y-5">
               {messages.map((msg, idx) => {
                 const parsed =
                   msg.role === 'assistant'
@@ -945,19 +795,19 @@ export function ChatView({
                     key={msg.id}
                     className={`flex ${
                       msg.role === 'user'
-                        ? 'justify-end animate-msg-user'
-                        : 'justify-start animate-msg-assistant'
+                        ? 'animate-msg-user justify-end'
+                        : 'animate-msg-assistant justify-start'
                     }`}
                   >
                     <div
-                      className={`group relative max-w-[90%] rounded-2xl px-4 py-3 text-sm ${
+                      className={`group relative max-w-[88%] rounded-[20px] px-5 py-3.5 text-[15px] ${
                         msg.role === 'user'
-                          ? 'rounded-br-md bg-gradient-to-br from-[#2a2114] via-[#1c1711] to-[#161418] text-[#FAF0DA] ring-1 ring-[#D6B47C]/30 shadow-[0_8px_24px_rgba(0,0,0,0.35)]'
-                          : 'rounded-bl-md bg-[#121318] text-zinc-200 ring-1 ring-white/[0.07]'
+                          ? 'rounded-br-[6px] bg-[#181B22] text-[#F5F2EB]'
+                          : 'rounded-bl-[6px] border border-white/[0.08] bg-[#0F1116] text-[#E4E4E7]'
                       }`}
                     >
                       {msg.role === 'assistant' && (msg.resolvedModel || msg.modelId) && (
-                        <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] text-zinc-400">
+                        <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] text-[#8B8B95]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#DEC08A]" />
                           <span className="font-medium text-[#DEC08A]">
                             {textModels.find((m) => m.id === msg.modelId)?.name ||
@@ -967,11 +817,9 @@ export function ChatView({
                           {msg.resolvedModel &&
                             msg.resolvedModel !==
                               textModels.find((m) => m.id === msg.modelId)?.apiModelId && (
-                              <span className="text-zinc-500">({msg.resolvedModel})</span>
+                              <span>({msg.resolvedModel})</span>
                             )}
-                          {msg.provider && (
-                            <span className="uppercase text-zinc-600">· {msg.provider}</span>
-                          )}
+                          {msg.provider && <span className="uppercase">· {msg.provider}</span>}
                         </div>
                       )}
 
@@ -983,14 +831,14 @@ export function ChatView({
                                 key={att.id}
                                 src={att.dataUrl}
                                 alt={att.name}
-                                className="h-24 w-24 rounded-lg border border-white/10 object-cover"
+                                className="h-24 w-24 rounded-[12px] border border-white/10 object-cover"
                               />
                             ) : (
                               <span
                                 key={att.id}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1 text-xs text-zinc-300"
+                                className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/10 bg-[#08090C] px-2.5 py-1 text-[12px] text-[#D4D4D8]"
                               >
-                                <FileText className="h-3.5 w-3.5 text-[#d6b47c]" />
+                                <FileText className="h-3.5 w-3.5 text-[#DEC08A]" />
                                 {att.name}
                               </span>
                             )
@@ -1003,9 +851,9 @@ export function ChatView({
                           {msg.toolSteps.map((step) => (
                             <span
                               key={step.id}
-                              className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-0.5 text-[11px] text-zinc-300"
+                              className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#D6B47C]/25 bg-[#D6B47C]/[0.08] px-3 py-1 font-mono text-[12px] text-[#DEC08A]"
                             >
-                              <CheckCircle2 className="h-3 w-3 text-[#d6b47c]" />
+                              <CheckCircle2 className="h-3.5 w-3.5" />
                               {step.label}
                             </span>
                           ))}
@@ -1013,16 +861,16 @@ export function ChatView({
                       )}
 
                       {parsed.think && (
-                        <div className="mb-3 rounded-xl border border-white/[0.07] bg-black/35">
+                        <div className="mb-3 rounded-[14px] border border-white/[0.08] bg-[#0B0D11]">
                           <button
                             type="button"
                             onClick={() =>
                               setExpandedThink((prev) => ({ ...prev, [msg.id]: !thinkOpen }))
                             }
-                            className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-200"
+                            className="flex w-full items-center justify-between px-3.5 py-2.5 text-[12px] font-medium text-[#A1A1AA] hover:text-[#F5F2EB]"
                           >
                             <span className="inline-flex items-center gap-1.5">
-                              <Brain className="h-3.5 w-3.5 text-[#d6b47c]" />
+                              <Brain className="h-3.5 w-3.5 text-[#DEC08A]" />
                               Proceso de pensamiento
                             </span>
                             {thinkOpen ? (
@@ -1032,7 +880,7 @@ export function ChatView({
                             )}
                           </button>
                           {thinkOpen && (
-                            <div className="border-t border-white/[0.06] px-3 py-2.5 text-xs leading-relaxed text-zinc-400 whitespace-pre-wrap">
+                            <div className="whitespace-pre-wrap border-t border-white/[0.06] px-3.5 py-3 text-[13px] leading-relaxed text-[#A1A1AA]">
                               {parsed.think}
                             </div>
                           )}
@@ -1040,11 +888,11 @@ export function ChatView({
                       )}
 
                       {msg.generatedImages && msg.generatedImages.length > 0 && (
-                        <div className="mb-3 space-y-2">
+                        <div className="mb-3 space-y-2.5">
                           {msg.generatedImages.map((img) => (
                             <div
                               key={img.seed}
-                              className="relative overflow-hidden rounded-xl border border-white/10 bg-black"
+                              className="relative overflow-hidden rounded-[18px] border border-white/[0.1] bg-[#050507]"
                             >
                               <img
                                 src={img.dataUrl}
@@ -1054,9 +902,9 @@ export function ChatView({
                               <a
                                 href={img.dataUrl}
                                 download={`unbound-agent-${img.seed}.png`}
-                                className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/80 px-2.5 py-1 text-[11px] font-medium text-zinc-100 backdrop-blur hover:bg-[#f4f1ea] hover:text-zinc-950"
+                                className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-[10px] border border-[#DEC08A]/35 bg-[#050507]/85 px-3 py-1.5 text-[12px] font-semibold text-[#DEC08A] backdrop-blur hover:bg-[#D6B47C] hover:text-[#050507]"
                               >
-                                <Download className="h-3 w-3" /> Descargar
+                                <Download className="h-3.5 w-3.5" /> Descargar PNG
                               </a>
                             </div>
                           ))}
@@ -1066,13 +914,13 @@ export function ChatView({
                       {msg.role === 'assistant' ? (
                         renderMarkdownWithArtifacts(parsed.content)
                       ) : (
-                        <p className="whitespace-pre-wrap leading-relaxed">{parsed.content}</p>
+                        <p className="whitespace-pre-wrap leading-[1.6]">{parsed.content}</p>
                       )}
 
                       {msg.sources && msg.sources.length > 0 && (
-                        <div className="mt-3 border-t border-white/[0.07] pt-2.5">
-                          <div className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                            <Globe className="h-3 w-3 text-[#d6b47c]" /> Fuentes web
+                        <div className="mt-3.5 border-t border-white/[0.07] pt-3">
+                          <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-[#8B8B95]">
+                            <Globe className="h-3 w-3 text-[#DEC08A]" /> Fuentes web
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {msg.sources.map((src, sIdx) => (
@@ -1081,10 +929,10 @@ export function ChatView({
                                 href={src.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex max-w-[220px] items-center gap-1 truncate rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-[#d6b47c]/40 hover:text-[#e8cba0]"
+                                className="inline-flex max-w-[230px] items-center gap-1.5 truncate rounded-full border border-white/[0.08] bg-[#0B0D11] px-3 py-1 text-[12px] text-[#D4D4D8] transition hover:border-[#DEC08A]/40 hover:text-[#FAF0DA]"
                                 title={src.title}
                               >
-                                <span className="font-mono text-[10px] text-[#d6b47c]">
+                                <span className="font-mono text-[11px] text-[#DEC08A]">
                                   [{sIdx + 1}]
                                 </span>
                                 <span className="truncate">{src.title}</span>
@@ -1096,44 +944,73 @@ export function ChatView({
                       )}
 
                       {msg.role === 'assistant' && (
-                        <div className="mt-2 flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 opacity-0 transition group-hover:opacity-100">
                           <button
                             type="button"
                             onClick={() => void copyMessage(msg.id, parsed.content)}
-                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
+                            className="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F5F2EB]"
                           >
                             {copiedId === msg.id ? (
                               <>
-                                <Check className="h-3 w-3 text-emerald-400" /> Copiado
+                                <Check className="h-3.5 w-3.5 text-[#34D399]" /> Copiado
                               </>
                             ) : (
                               <>
-                                <Copy className="h-3 w-3" /> Copiar
+                                <Copy className="h-3.5 w-3.5" /> Copiar
                               </>
                             )}
                           </button>
                           <button
                             type="button"
-                            onClick={() => toggleSpeak(msg.id, parsed.content)}
-                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
+                            onClick={() => void toggleSpeak(msg.id, parsed.content)}
+                            className="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F5F2EB]"
                           >
                             {speakingMsgId === msg.id ? (
                               <>
-                                <VolumeX className="h-3 w-3 text-[#d6b47c]" /> Detener
+                                <VolumeX className="h-3.5 w-3.5 text-[#DEC08A]" /> Detener
+                                {activeVoiceLabel && (
+                                  <span className="hidden text-[11px] text-[#DEC08A]/80 sm:inline">
+                                    · {activeVoiceLabel}
+                                  </span>
+                                )}
                               </>
                             ) : (
                               <>
-                                <Volume2 className="h-3 w-3" /> Escuchar
+                                <Volume2 className="h-3.5 w-3.5" /> Escuchar
                               </>
                             )}
                           </button>
+                          <div className="inline-flex items-center rounded-[8px] border border-white/[0.08] bg-white/[0.03] p-0.5 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectVoiceGender('female')}
+                              className={`rounded-[6px] px-2 py-0.5 font-medium transition ${
+                                voiceGender === 'female'
+                                  ? 'bg-[#DEC08A]/20 text-[#FAF0DA]'
+                                  : 'text-[#8B8B95] hover:text-[#F5F2EB]'
+                              }`}
+                            >
+                              Mujer MX
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectVoiceGender('male')}
+                              className={`rounded-[6px] px-2 py-0.5 font-medium transition ${
+                                voiceGender === 'male'
+                                  ? 'bg-[#DEC08A]/20 text-[#FAF0DA]'
+                                  : 'text-[#8B8B95] hover:text-[#F5F2EB]'
+                              }`}
+                            >
+                              Hombre MX
+                            </button>
+                          </div>
                           {idx === messages.length - 1 && canRegenerate && (
                             <button
                               type="button"
                               onClick={() => void onRegenerateLast()}
-                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
+                              className="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F5F2EB]"
                             >
-                              <RotateCcw className="h-3 w-3" /> Regenerar
+                              <RotateCcw className="h-3.5 w-3.5" /> Regenerar
                             </button>
                           )}
                         </div>
@@ -1145,17 +1022,15 @@ export function ChatView({
 
               {isStreaming && (
                 <div className="animate-msg-assistant flex justify-start">
-                  <div className="max-w-[90%] rounded-2xl rounded-bl-md bg-[#121318] px-4 py-3 text-sm text-zinc-200 ring-1 ring-white/[0.07]">
+                  <div className="max-w-[88%] rounded-[20px] rounded-bl-[6px] border border-white/[0.08] bg-[#0F1116] px-5 py-3.5 text-[15px] text-[#E4E4E7]">
                     {streamingModelInfo && (
-                      <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] text-zinc-400">
+                      <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] text-[#8B8B95]">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#DEC08A]" />
                         <span className="font-medium text-[#DEC08A]">
                           {streamingModelInfo.name}
                         </span>
-                        <span className="text-zinc-500">({streamingModelInfo.apiModelId})</span>
-                        <span className="uppercase text-zinc-600">
-                          · {streamingModelInfo.provider}
-                        </span>
+                        <span>({streamingModelInfo.apiModelId})</span>
+                        <span className="uppercase">· {streamingModelInfo.provider}</span>
                       </div>
                     )}
                     {streamingToolSteps.length > 0 && (
@@ -1163,12 +1038,12 @@ export function ChatView({
                         {streamingToolSteps.map((step) => (
                           <span
                             key={step.id}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-0.5 text-[11px] text-zinc-300"
+                            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#D6B47C]/25 bg-[#D6B47C]/[0.08] px-3 py-1 font-mono text-[12px] text-[#DEC08A]"
                           >
                             {step.status === 'running' ? (
-                              <Loader2 className="h-3 w-3 animate-spin text-[#d6b47c]" />
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              <CheckCircle2 className="h-3 w-3 text-[#d6b47c]" />
+                              <CheckCircle2 className="h-3.5 w-3.5" />
                             )}
                             {step.label}
                           </span>
@@ -1177,9 +1052,9 @@ export function ChatView({
                     )}
 
                     {liveParsed.think && (
-                      <div className="mb-2.5 rounded-xl border border-white/[0.07] bg-black/35 px-3 py-2 text-xs text-zinc-400">
-                        <div className="mb-1 inline-flex items-center gap-1.5 font-medium text-[#d6b47c]">
-                          <Brain className="h-3.5 w-3.5 animate-pulse" /> Razonando...
+                      <div className="mb-2.5 rounded-[14px] border border-white/[0.08] bg-[#0B0D11] px-3.5 py-2.5 text-[13px] text-[#A1A1AA]">
+                        <div className="mb-1 inline-flex items-center gap-1.5 font-medium text-[#DEC08A]">
+                          <Brain className="h-3.5 w-3.5 animate-pulse" /> Razonando…
                         </div>
                         <p className="line-clamp-3 whitespace-pre-wrap">{liveParsed.think}</p>
                       </div>
@@ -1192,15 +1067,15 @@ export function ChatView({
                             key={img.seed}
                             src={img.dataUrl}
                             alt={img.prompt}
-                            className="max-h-96 w-full rounded-xl border border-white/10 object-contain"
+                            className="max-h-96 w-full rounded-[16px] border border-white/10 object-contain"
                           />
                         ))}
                       </div>
                     )}
 
                     {streamingSources.length > 0 && streamingToolSteps.length === 0 && (
-                      <div className="mb-2 flex items-center gap-1.5 text-[11px] text-[#d6b47c]">
-                        <Globe className="h-3 w-3" />
+                      <div className="mb-2 flex items-center gap-1.5 text-[12px] text-[#DEC08A]">
+                        <Globe className="h-3.5 w-3.5" />
                         <span>{streamingSources.length} fuentes web encontradas</span>
                       </div>
                     )}
@@ -1208,9 +1083,9 @@ export function ChatView({
                     {liveParsed.content ? (
                       renderMarkdownWithArtifacts(liveParsed.content)
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-[#d6b47c]" />
-                        {agentMode ? 'Ejecutando agente...' : 'Pensando...'}
+                      <span className="inline-flex items-center gap-2 text-[13px] text-[#A1A1AA]">
+                        <span className="h-2 w-2 animate-pulse rounded-full bg-[#DEC08A]" />
+                        {agentMode ? 'Ejecutando agente…' : 'Pensando…'}
                       </span>
                     )}
                   </div>
@@ -1218,17 +1093,17 @@ export function ChatView({
               )}
 
               {error && (
-                <div className="animate-modal-pop flex items-start justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <div className="animate-modal-pop flex items-start justify-between gap-3 rounded-[16px] border border-[#FB7185]/30 bg-[#FB7185]/10 p-4 text-[13px] text-[#FDA4AF]">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FB7185]" />
                     <span>{error}</span>
                   </div>
                   <button
                     type="button"
                     onClick={onOpenSettings}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-medium text-rose-100 hover:bg-rose-500/30"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#FB7185]/20 px-3 py-1.5 font-semibold text-[#FFE4E6] hover:bg-[#FB7185]/30"
                   >
-                    <Settings className="h-3 w-3" /> Ajustes
+                    <Settings className="h-3.5 w-3.5" /> Ajustes
                   </button>
                 </div>
               )}
@@ -1237,7 +1112,7 @@ export function ChatView({
             </div>
           </div>
 
-          <div className="relative z-10 px-4 pb-4 pt-2">{composerCard}</div>
+          <div className="relative z-10 px-5 pb-5 pt-2 sm:px-8">{composerCard}</div>
         </>
       )}
 

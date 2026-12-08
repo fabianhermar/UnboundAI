@@ -3,7 +3,6 @@ import { resolveModel } from '@/shared/models';
 import { performWebSearch, type WebSearchResult } from '@/lib/search';
 import { extractUrls, scrapeUrl, type ScrapedPage } from '@/lib/scrape';
 import {
-  arrayBufferToBase64,
   clampNumber,
   isSafeImageDataUrl,
   readJsonBodyWithLimit,
@@ -11,6 +10,7 @@ import {
   validateCustomEndpointUrl,
 } from '@/lib/security';
 import { guardApiRequest } from '@/lib/api-guard';
+import { fetchPollinationsImage } from '@/lib/pollinations';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -164,7 +164,7 @@ async function generateInlineImage(
           Authorization: `Bearer ${veniceKey}`,
         },
         body: JSON.stringify({
-          model: 'fluently-xl',
+          model: 'lustify-v8',
           prompt: safePrompt,
           width: 1024,
           height: 1024,
@@ -190,24 +190,21 @@ async function generateInlineImage(
     }
   }
 
-  try {
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-      safePrompt
-    )}?model=flux&width=1024&height=1024&seed=${seed}&nologo=true&safe=false`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(25_000) });
-    if (!res.ok) return null;
-    const ct = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
-    if (!ct.startsWith('image/') || ct === 'image/svg+xml') return null;
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > 10 * 1024 * 1024) return null;
-    return {
-      dataUrl: `data:${ct};base64,${arrayBufferToBase64(buf)}`,
-      prompt: safePrompt,
-      seed,
-    };
-  } catch {
-    return null;
-  }
+  const result = await fetchPollinationsImage({
+    prompt: safePrompt,
+    model: 'flux',
+    width: 1024,
+    height: 1024,
+    seed,
+    safeMode: false,
+    timeoutMs: 20_000,
+  });
+  if (!result.ok) return null;
+  return {
+    dataUrl: result.imageDataUrl,
+    prompt: safePrompt,
+    seed,
+  };
 }
 
 function buildUpstreamMessages(
@@ -360,16 +357,33 @@ export async function POST(req: Request) {
   let upstreamUrl = '';
   let apiKey = '';
   let apiModelId = model.apiModelId;
+  let effectiveProvider = model.provider;
   const extraHeaders: Record<string, string> = {};
+
+  const openrouterKey = body.keys?.openrouter?.trim() || process.env.OPENROUTER_API_KEY || '';
+  const veniceKey = body.keys?.venice?.trim() || process.env.VENICE_API_KEY || '';
 
   if (model.provider === 'openrouter') {
     upstreamUrl = 'https://openrouter.ai/api/v1/chat/completions';
-    apiKey = body.keys?.openrouter?.trim() || process.env.OPENROUTER_API_KEY || '';
+    apiKey = openrouterKey;
     extraHeaders['HTTP-Referer'] = 'https://unboundai.local';
     extraHeaders['X-Title'] = 'UnboundAI';
   } else if (model.provider === 'venice') {
-    upstreamUrl = 'https://api.venice.ai/api/v1/chat/completions';
-    apiKey = body.keys?.venice?.trim() || process.env.VENICE_API_KEY || '';
+    if (veniceKey) {
+      upstreamUrl = 'https://api.venice.ai/api/v1/chat/completions';
+      apiKey = veniceKey;
+    } else if (openrouterKey && model.openrouterModelId) {
+      // Seamless OpenRouter fallback for Venice roster models verified on OpenRouter
+      upstreamUrl = 'https://openrouter.ai/api/v1/chat/completions';
+      apiKey = openrouterKey;
+      apiModelId = model.openrouterModelId;
+      effectiveProvider = 'openrouter';
+      extraHeaders['HTTP-Referer'] = 'https://unboundai.local';
+      extraHeaders['X-Title'] = 'UnboundAI';
+    } else {
+      upstreamUrl = 'https://api.venice.ai/api/v1/chat/completions';
+      apiKey = '';
+    }
   } else if (model.provider === 'custom') {
     const rawBase = body.keys?.customBaseUrl?.trim() || process.env.CUSTOM_API_BASE_URL || '';
     const check = await validateCustomEndpointUrl(rawBase);
@@ -382,16 +396,16 @@ export async function POST(req: Request) {
   }
 
   if (model.provider !== 'demo' && !apiKey && model.provider !== 'custom') {
-    return NextResponse.json(
-      {
-        error: `Falta la API Key de ${model.provider.toUpperCase()}. Agrégala en Ajustes (⚙️) o cambia al modelo "Unbound Demo".`,
-      },
-      { status: 401 }
-    );
+    const isVeniceOnly = model.provider === 'venice' && !model.openrouterModelId;
+    const errorMsg = isVeniceOnly
+      ? `El modelo "${model.name}" es exclusivo de Venice.ai (sin equivalente en OpenRouter). Agrega tu Venice API Key en Ajustes (⚙️) o elige un modelo compatible con OpenRouter / Gratis ($0).`
+      : model.provider === 'venice' && model.openrouterModelId
+      ? `Falta una API Key de Venice.ai o de OpenRouter para ejecutar "${model.name}". Agrégala en Ajustes (⚙️) o usa "Unbound Demo".`
+      : `Falta la API Key de ${model.provider.toUpperCase()}. Agrégala en Ajustes (⚙️) o cambia al modelo "Unbound Demo".`;
+    return NextResponse.json({ error: errorMsg }, { status: 401 });
   }
 
   const encoder = new TextEncoder();
-  const veniceKey = body.keys?.venice?.trim() || process.env.VENICE_API_KEY || '';
   const displayName = (body.modelName?.trim() || model.name).slice(0, 120);
 
   const stream = new ReadableStream({
@@ -405,7 +419,7 @@ export async function POST(req: Request) {
           id: model.id,
           name: displayName,
           apiModelId,
-          provider: model.provider,
+          provider: effectiveProvider,
         },
       });
 
@@ -550,7 +564,7 @@ export async function POST(req: Request) {
         scrapedPages,
         agentMode,
         Boolean(inlineImage),
-        { displayName, apiModelId, provider: model.provider }
+        { displayName, apiModelId, provider: effectiveProvider }
       );
 
       const upstreamPayload: Record<string, unknown> = {
@@ -568,7 +582,7 @@ export async function POST(req: Request) {
           : {}),
       };
 
-      if (model.provider === 'venice') {
+      if (effectiveProvider === 'venice') {
         upstreamPayload.venice_parameters = { include_venice_system_prompt: false };
       }
 
@@ -587,7 +601,7 @@ export async function POST(req: Request) {
         if (!upstreamRes.ok || !upstreamRes.body) {
           const errText = await upstreamRes.text().catch(() => 'Error desconocido');
           send({
-            content: `\n\n⚠️ Error de ${model.provider} (${upstreamRes.status}): ${sanitizeUpstreamError(
+            content: `\n\n⚠️ Error de ${effectiveProvider} (${upstreamRes.status}): ${sanitizeUpstreamError(
               errText,
               240
             )}`,
@@ -633,7 +647,7 @@ export async function POST(req: Request) {
                       id: model.id,
                       name: displayName,
                       apiModelId: parsed.model,
-                      provider: model.provider,
+                      provider: effectiveProvider,
                     },
                   });
                 }
@@ -654,7 +668,7 @@ export async function POST(req: Request) {
         }
       } catch {
         send({
-          content: `\n\n⚠️ Error de conexión o tiempo de espera agotado con ${model.provider}.`,
+          content: `\n\n⚠️ Error de conexión o tiempo de espera agotado con ${effectiveProvider}.`,
         });
         controller.enqueue(encoder.encode('data: [DONE]\n\n'));
         controller.close();
