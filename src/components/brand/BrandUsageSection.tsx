@@ -7,7 +7,7 @@ export function BrandUsageSection() {
   return (
     <section id="uso" className="border-b border-white/[0.07] px-6 py-16 lg:px-12 lg:py-20">
       <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#DEC08A]">
-        02 // Anatomía, Área de Respeto &amp; Reglas de Uso
+        Anatomía, área de respeto y reglas de uso
       </div>
       <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-[#F5F2EB]">
         Precisión geométrica, usos permitidos y prohibiciones.

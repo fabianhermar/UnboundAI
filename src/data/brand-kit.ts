@@ -92,7 +92,7 @@ export const SEMANTIC_COLORS: ColorToken[] = [
     token: '--unbound-emerald',
     hex: '#34D399',
     rgb: '52, 211, 153',
-    role: 'Estado Zero-Retention, sandbox CSP y modelos gratis',
+    role: 'Estado local en navegador, validaciones activas y modelos gratuitos',
     darkText: true,
   },
   {
@@ -165,19 +165,19 @@ export const WCAG_CONTRAST_PAIRS = [
 export const VOICE_COMPARISONS: ReadonlyArray<[string, string]> = [
   [
     '«Revolucionaria plataforma de IA disruptiva de nueva generación.»',
-    '«Workspace multimodal local-first con puente stateless de 0 KB.»',
+    '«Espacio de trabajo multimodelo donde tu historial se guarda en tu navegador.»',
   ],
   [
     '«Nos tomamos tu privacidad muy en serio.»',
-    '«Sin bases de datos de prompts. Todo vive en tu IndexedDB o en RAM.»',
+    '«No guardamos tus conversaciones en nuestros servidores. Tus datos viven en tu dispositivo.»',
   ],
   [
     '«Conecta tus claves fácilmente en nuestro servidor seguro.»',
-    '«Claves BYOK locales: se reenvían en memoria sin escribirse en disco.»',
+    '«Trae tu propia API key: se guarda en tu navegador y se reenvía por HTTPS a través de un proxy sin estado.»',
   ],
   [
     '«IA divertida para todos tus chats creativos.»',
-    '«12 Minds especialistas calibrados con control total de temperatura y tokens.»',
+    '«Asistentes Minds reutilizables y exportables en JSON para flujos profesionales.»',
   ],
 ];
 
@@ -297,8 +297,8 @@ export function buildBadgeSvg(label: string): string {
 export const DESIGN_MD_CONTENT = `# UnboundAI — DESIGN.md (Brand & Design Tokens)
 
 ## 1. Filosofía Visual
-- **Estética**: Dark Editorial Luxury · Obsidiana profunda con acentos metálicos Champagne Gold.
-- **Principios**: Privacidad visible (Zero-Retention), alto contraste, cero ruido visual y tipografía arquitectónica.
+- **Estética**: Editorial oscura, sobria y precisa. Base obsidiana (#070709) con un único acento dorado champán (#D4B47C).
+- **Principios**: Privacidad verificable, alto contraste (WCAG 2.2 AA), claridad tipográfica y cero ruido visual.
 
 ## 2. Paleta de Color Oficial
 ### Fundaciones

@@ -28,7 +28,7 @@ export function BrandColorAndTypeSection({
           <div>
             <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#DEC08A]">
               <Palette className="h-3.5 w-3.5" />
-              <span>03 // Sistema Cromático</span>
+              <span>Sistema cromático</span>
             </div>
             <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-[#F5F2EB]">
               Obsidiana profunda &amp; Champagne Gold.
@@ -194,7 +194,7 @@ export function BrandColorAndTypeSection({
       <section id="tipografia" className="border-b border-white/[0.07] px-6 py-16 lg:px-12 lg:py-20">
         <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#DEC08A]">
           <Type className="h-3.5 w-3.5" />
-          <span>04 // Tipografía</span>
+          <span>Tipografía</span>
         </div>
         <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-[#F5F2EB]">
           Geometría editorial y claridad técnica.

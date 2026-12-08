@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, ViewTransition } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, Download, FileCode2, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { Download, FileCode2, Sparkles } from 'lucide-react';
 import {
   APP_ICON_SVG,
   DESIGN_MD_CONTENT,
@@ -13,6 +12,7 @@ import {
   type PreviewSurface,
 } from '@/data/brand-kit';
 import { downloadBlob, downloadPngFromSvg } from '@/lib/utils/download';
+import { MarketingLayout } from '@/components/site/MarketingLayout';
 import { UnboundLogo } from './UnboundLogo';
 import { BrandUsageSection } from './brand/BrandUsageSection';
 import { BrandColorAndTypeSection } from './brand/BrandColorAndTypeSection';
@@ -31,92 +31,19 @@ export function BrandKitPage() {
   const activeSurface = SURFACE_CLASSES[surface];
 
   return (
-    <div className="relative min-h-screen bg-[#050507] text-[#F5F2EB] selection:bg-[#D6B47C]/35 selection:text-[#FAF0DA]">
-      <div className="editorial-grain pointer-events-none fixed inset-0 z-50" />
-
-      {/* Top Architectural Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#D6B47C]/15 bg-[#050507]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1320px] items-center justify-between border-x border-white/[0.05] px-6 py-4">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              transitionTypes={['nav-back']}
-              className="flex items-center gap-2.5 transition hover:opacity-90"
-            >
-              <ViewTransition name="unbound-brand" share="morph" default="none">
-                <UnboundLogo size={28} />
-              </ViewTransition>
-              <span className="font-display text-[19px] font-semibold tracking-[-0.02em] text-[#F5F2EB]">
-                Unbound<span className="unbound-gold-text">AI</span>
-              </span>
-            </Link>
-            <span className="hidden rounded-full border border-[#D6B47C]/30 bg-[#D6B47C]/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#DEC08A] sm:inline-block">
-              Brand Kit
-            </span>
-          </div>
-
-          <nav className="hidden items-center gap-6 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-400 md:flex">
-            <a href="#logos" className="transition hover:text-[#FAF0DA]">
-              01 · Logos
-            </a>
-            <a href="#uso" className="transition hover:text-[#FAF0DA]">
-              02 · Reglas
-            </a>
-            <a href="#color" className="transition hover:text-[#FAF0DA]">
-              03 · Color
-            </a>
-            <a href="#tipografia" className="transition hover:text-[#FAF0DA]">
-              04 · Tipografía
-            </a>
-            <a href="#voz" className="transition hover:text-[#FAF0DA]">
-              05 · Voz
-            </a>
-            <a href="#badges" className="transition hover:text-[#FAF0DA]">
-              06 · Tokens
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/"
-              transitionTypes={['nav-back']}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:border-[#DEC08A]/35 hover:text-[#FAF0DA]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Inicio</span>
-            </Link>
-            <Link
-              href="/chat"
-              transitionTypes={['nav-forward']}
-              className="unbound-gold-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition"
-            >
-              <span>Workspace</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-[1320px] border-x border-white/[0.06]">
+    <MarketingLayout>
+      <div className="mx-auto max-w-[1200px] border-x border-white/[0.06]">
         {/* HERO */}
-        <section className="relative overflow-hidden border-b border-white/[0.07] px-6 py-16 lg:px-12 lg:py-24">
+        <section className="relative overflow-hidden border-b border-white/[0.07] px-6 py-16 lg:px-12 lg:py-20">
           <div className="editorial-grid pointer-events-none absolute inset-0 opacity-45" />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full blur-[130px]"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(214,180,124,0.22) 0%, rgba(124,92,44,0.12) 55%, transparent 75%)',
-            }}
-          />
 
           <div className="relative z-10 grid gap-10 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D6B47C]/30 bg-[#7C5C2C]/20 px-3.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#FAF0DA]">
-                <Sparkles className="h-3 w-3 text-[#DEC08A]" />
-                <span>00 // Kit de Marca Oficial · v1.0</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#d4b47c]/30 bg-[#d4b47c]/10 px-3.5 py-1 text-xs font-medium text-[#f5e6c8]">
+                <Sparkles className="h-3 w-3 text-[#d4b47c]" aria-hidden="true" />
+                <span>Kit de marca oficial</span>
               </div>
-              <h1 className="mt-5 font-display text-4xl font-semibold tracking-[-0.03em] text-[#F5F2EB] sm:text-5xl lg:text-6xl">
+              <h1 className="mt-5 font-display text-4xl font-semibold tracking-[-0.03em] text-[#f5f6f8] sm:text-5xl lg:text-6xl">
                 Identidad visual de <span className="unbound-gold-text">UnboundAI</span>.
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-[1.75] text-zinc-400 sm:text-base">
@@ -303,28 +230,7 @@ export function BrandKitPage() {
         <BrandUsageSection />
         <BrandColorAndTypeSection copiedKey={copiedKey} onCopy={copyText} />
         <BrandVoiceAndTokensSection copiedKey={copiedKey} onCopy={copyText} />
-
-        {/* Footer */}
-        <footer className="border-t border-white/[0.07] bg-[#050507] px-6 py-8 lg:px-12">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2.5">
-              <UnboundLogo size={20} />
-              <span className="font-display text-sm font-semibold text-[#F5F2EB]">
-                Unbound<span className="text-[#D6B47C]">AI</span>
-              </span>
-              <span className="font-mono text-[11px] text-zinc-600">// Brand Guidelines</span>
-            </div>
-            <div className="flex items-center gap-5 font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500">
-              <Link href="/" transitionTypes={['nav-back']} className="hover:text-[#FAF0DA]">
-                Inicio
-              </Link>
-              <Link href="/chat" transitionTypes={['nav-forward']} className="hover:text-[#FAF0DA]">
-                Workspace
-              </Link>
-            </div>
-          </div>
-        </footer>
       </div>
-    </div>
+    </MarketingLayout>
   );
 }

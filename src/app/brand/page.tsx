@@ -1,29 +1,14 @@
-import { ViewTransition } from 'react';
 import type { Metadata } from 'next';
 import { BrandKitPage } from '@/components/BrandKitPage';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'UnboundAI — Kit de Marca & Identidad Visual',
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Kit de marca — UnboundAI',
   description:
-    'Guía oficial de marca de UnboundAI: logotipos SVG/PNG, paleta Obsidiana & Champagne Gold, tipografía, reglas de uso, badges y DESIGN.md.',
-};
+    'Guía oficial de marca de UnboundAI: logotipos SVG/PNG, paleta obsidiana y champán, tipografía, voz de marca y tokens de diseño.',
+  path: '/brand',
+});
 
 export default function BrandPage() {
-  return (
-    <ViewTransition
-      enter={{
-        'nav-forward': 'nav-forward',
-        'nav-back': 'nav-back',
-        default: 'page-fade',
-      }}
-      exit={{
-        'nav-forward': 'nav-forward',
-        'nav-back': 'nav-back',
-        default: 'page-fade',
-      }}
-      default="none"
-    >
-      <BrandKitPage />
-    </ViewTransition>
-  );
+  return <BrandKitPage />;
 }

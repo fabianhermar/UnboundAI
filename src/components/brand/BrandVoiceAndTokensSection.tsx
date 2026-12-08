@@ -17,8 +17,8 @@ export function BrandVoiceAndTokensSection({
     <>
       {/* SECTION 05 · BRAND VOICE & NAMING */}
       <section id="voz" className="border-b border-white/[0.07] px-6 py-16 lg:px-12 lg:py-20">
-        <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#DEC08A]">
-          05 // Voz, Tono &amp; Escritura de Marca
+        <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#d4b47c]">
+          Voz, tono y escritura de marca
         </div>
         <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-[#F5F2EB]">
           Cómo habla y se escribe UnboundAI.
@@ -60,8 +60,8 @@ export function BrandVoiceAndTokensSection({
                 &ldquo;U&rdquo; y &ldquo;AI&rdquo; en mayúsculas.
               </p>
               <p>
-                <strong className="text-zinc-200">Lema oficial:</strong>{' '}
-                <em>&ldquo;Tus ideas, sin restricciones.&rdquo;</em>
+                <strong className="text-zinc-200">Enfoque oficial:</strong>{' '}
+                <em>&ldquo;Tu espacio de IA privado, con tus propias claves.&rdquo;</em>
               </p>
             </div>
           </div>
@@ -90,9 +90,9 @@ export function BrandVoiceAndTokensSection({
       <section id="badges" className="px-6 py-16 lg:px-12 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#DEC08A]">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#d4b47c]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>06 // Badges &amp; Especificación IA</span>
+              <span>Insignias y especificación de diseño</span>
             </div>
             <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-[#F5F2EB]">
               Listo para integraciones y agentes.
@@ -116,9 +116,9 @@ export function BrandVoiceAndTokensSection({
                   file: 'badge-powered-by-unboundai.svg',
                 },
                 {
-                  id: 'badge-zero',
-                  label: 'ZERO-RETENTION · LOCAL',
-                  file: 'badge-zero-retention.svg',
+                  id: 'badge-local',
+                  label: 'DATOS EN TU NAVEGADOR',
+                  file: 'badge-datos-en-tu-navegador.svg',
                 },
               ].map((b) => (
                 <div
