@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server';
 import { resolveModel } from '@/shared/models';
 import {
-  arrayBufferToBase64,
   clampNumber,
   readJsonBodyWithLimit,
   sanitizeUpstreamError,
 } from '@/lib/security';
 import { guardApiRequest } from '@/lib/api-guard';
+import { fetchPollinationsImage } from '@/lib/pollinations';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-
-const MAX_IMAGE_RESPONSE_BYTES = 12 * 1024 * 1024; // 12 MB cap
 
 interface ImageRequestBody {
   modelId?: string;
@@ -57,54 +55,31 @@ export async function POST(req: Request) {
 
   const safeMode = Boolean(body.safeMode);
 
-  // 1. Free provider: Pollinations.ai
+  // 1. Free provider: Pollinations.ai (with automatic retry & fallback across turbo/flux/sana)
   if (model.provider === 'pollinations') {
-    const encodedPrompt = encodeURIComponent(prompt);
-    const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?model=${encodeURIComponent(
-      model.apiModelId
-    )}&width=${width}&height=${height}&seed=${seed}&nologo=true&safe=${safeMode ? 'true' : 'false'}`;
+    const result = await fetchPollinationsImage({
+      prompt,
+      model: model.apiModelId,
+      width,
+      height,
+      seed,
+      safeMode,
+      timeoutMs: 22_000,
+    });
 
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(45_000) });
-      if (!res.ok) {
-        return NextResponse.json(
-          { error: `Error del generador gratuito (${res.status}). Intenta de nuevo.` },
-          { status: 502 }
-        );
-      }
-
-      const contentType = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
-      if (!contentType.startsWith('image/') || contentType === 'image/svg+xml') {
-        return NextResponse.json(
-          { error: 'El generador devolvió un formato de imagen no válido.' },
-          { status: 502 }
-        );
-      }
-
-      const arrayBuffer = await res.arrayBuffer();
-      if (arrayBuffer.byteLength > MAX_IMAGE_RESPONSE_BYTES) {
-        return NextResponse.json(
-          { error: 'La imagen generada supera el límite de tamaño seguro.' },
-          { status: 502 }
-        );
-      }
-
-      const base64 = arrayBufferToBase64(arrayBuffer);
-
-      return NextResponse.json(
-        {
-          imageDataUrl: `data:${contentType};base64,${base64}`,
-          seed,
-          modelId: model.id,
-        },
-        { headers: { 'Cache-Control': 'no-store, max-age=0' } }
-      );
-    } catch {
-      return NextResponse.json(
-        { error: 'No se pudo generar la imagen (tiempo de espera agotado o error de red).' },
-        { status: 502 }
-      );
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 502 });
     }
+
+    return NextResponse.json(
+      {
+        imageDataUrl: result.imageDataUrl,
+        seed,
+        modelId: model.id,
+        resolvedModel: result.usedModel,
+      },
+      { headers: { 'Cache-Control': 'no-store, max-age=0', ...guard.headers } }
+    );
   }
 
   // 2. Venice.ai Image API

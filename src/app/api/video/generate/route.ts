@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { resolveModel } from '@/shared/models';
 import {
-  arrayBufferToBase64,
   clampNumber,
   isSafeImageDataUrl,
   readJsonBodyWithLimit,
   sanitizeUpstreamError,
 } from '@/lib/security';
 import { guardApiRequest } from '@/lib/api-guard';
+import { fetchPollinationsImage } from '@/lib/pollinations';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -67,46 +67,32 @@ export async function POST(req: Request) {
         ? { w: 1024, h: 1024 }
         : { w: 1280, h: 720 };
     const seed = Math.floor(Math.random() * 1_000_000_000);
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-      `${prompt}, cinematic film frame, motion blur, movie still`
-    )}?model=flux&width=${dims.w}&height=${dims.h}&seed=${seed}&nologo=true&safe=false`;
+    const result = await fetchPollinationsImage({
+      prompt: `${prompt}, cinematic film frame, motion blur, movie still`,
+      model: 'flux',
+      width: dims.w,
+      height: dims.h,
+      seed,
+      safeMode: false,
+      timeoutMs: 22_000,
+    });
 
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(45_000) });
-      if (!res.ok) {
-        return NextResponse.json(
-          { error: `No se pudo generar el storyboard (${res.status}).` },
-          { status: 502 }
-        );
-      }
-      const ct = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
-      if (!ct.startsWith('image/') || ct === 'image/svg+xml') {
-        return NextResponse.json(
-          { error: 'El generador devolvió un formato inválido.' },
-          { status: 502 }
-        );
-      }
-      const buffer = await res.arrayBuffer();
-      const posterDataUrl = `data:${ct};base64,${arrayBufferToBase64(buffer)}`;
-
-      return NextResponse.json(
-        {
-          kind: 'storyboard',
-          posterDataUrl,
-          durationSeconds: duration,
-          aspectRatio,
-          modelId: model.id,
-          notice:
-            'Modo Preview Storyboard gratis ($0). Conecta tu Venice API Key en Ajustes para renderizado de video real MP4 (MiniMax H3 Chili / Kling).',
-        },
-        { headers: { 'Cache-Control': 'no-store, max-age=0' } }
-      );
-    } catch {
-      return NextResponse.json(
-        { error: 'Error generando preview de video. Intenta de nuevo.' },
-        { status: 502 }
-      );
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 502 });
     }
+
+    return NextResponse.json(
+      {
+        kind: 'storyboard',
+        posterDataUrl: result.imageDataUrl,
+        durationSeconds: duration,
+        aspectRatio,
+        modelId: model.id,
+        notice:
+          'Modo Preview Storyboard gratis ($0). Conecta tu Venice API Key en Ajustes para renderizado de video real MP4 (MiniMax H3 Chili / Kling).',
+      },
+      { headers: { 'Cache-Control': 'no-store, max-age=0', ...guard.headers } }
+    );
   }
 
   // 2. Venice Video API (MiniMax H3 Chili Uncensored, Kling, etc.)
