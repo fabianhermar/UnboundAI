@@ -11,12 +11,12 @@ const isProd = process.env.NODE_ENV === 'production';
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' blob: data: https://huggingface.co https://*.hf.co https://*.huggingface.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
   "worker-src 'self' blob:",
   "frame-src 'self' blob: data:",
   "object-src 'none'",
@@ -29,6 +29,12 @@ const CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  turbopack: {
+    resolveAlias: {
+      fs: { browser: './src/lib/empty-module.ts' },
+      path: { browser: './src/lib/empty-module.ts' },
+    },
+  },
   async headers() {
     const baseSecurityHeaders = [
       { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
