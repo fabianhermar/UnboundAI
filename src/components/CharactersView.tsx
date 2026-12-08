@@ -3,17 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Plus,
-  MessageSquare,
   Trash2,
-  Flame,
   X,
   Wand2,
   Loader2,
   Download,
-  Upload,
-  Sparkles,
-  Search,
   RefreshCw,
+  Search,
+  Flame,
 } from 'lucide-react';
 import { TEXT_MODELS } from '@/shared/models';
 import {
@@ -32,6 +29,12 @@ interface CharactersViewProps {
   settings: AppSettings;
   onStartCharacterChat: (char: Character) => void;
 }
+
+const AVATAR_GRADIENTS = [
+  'linear-gradient(135deg,#FAF0DA,#B89154)',
+  'linear-gradient(135deg,#E4E4E7,#8B8B95)',
+  'linear-gradient(135deg,#DEC08A,#7C5C2C)',
+] as const;
 
 export function CharactersView({
   characters,
@@ -54,7 +57,6 @@ export function CharactersView({
   const [syncing, setSyncing] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
 
-  // Guarantee all starter Minds (v3) are seeded & upgraded immediately on mount/HMR
   useEffect(() => {
     void ensureSeeded();
   }, []);
@@ -141,6 +143,7 @@ export function CharactersView({
         id: crypto.randomUUID(),
         name: parsed.name,
         tagline: parsed.tagline || 'Mind importado',
+        category: parsed.category ?? 'Creatividad',
         avatarEmoji: parsed.avatarEmoji || '✦',
         avatarDataUrl: parsed.avatarDataUrl,
         firstMessage: parsed.firstMessage,
@@ -158,39 +161,24 @@ export function CharactersView({
   }
 
   return (
-    <div className="animate-tab-enter relative flex h-full flex-col overflow-hidden bg-[#08090c]">
-      {/* Warm Bronze Top Aura */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-1/4 h-72 w-[480px] rounded-full blur-[120px]"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(214,180,124,0.16) 0%, rgba(124,92,44,0.08) 60%, transparent 75%)',
-        }}
-      />
-
-      {/* Editorial Header */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-[#08090c]/85 px-6 py-4 backdrop-blur-xl">
-        <div>
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#DEC08A]" />
-            <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAF0DA]">
-              Minds <span className="text-[#D6B47C]">· Personajes</span>
-            </h2>
-          </div>
-          <p className="mt-0.5 text-xs text-zinc-400">
-            Identidades privadas con system prompt, temperatura y avatar IA propio.
+    <div className="animate-tab-enter flex h-full flex-col overflow-hidden bg-[#07070A] text-[#F5F2EB]">
+      {/* Header */}
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] px-5 pb-6 pt-7 sm:px-8">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-[34px] font-semibold tracking-[-0.03em]">Minds</h1>
+          <p className="text-[15px] text-[#A1A1AA]">
+            Identidades privadas con system prompt, temperatura y avatar propio.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5">
-            <Search className="h-3.5 w-3.5 text-zinc-500" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2 rounded-[12px] border border-white/[0.12] bg-[#12141A] px-3.5 py-2.5">
+            <Search className="h-4 w-4 text-[#8B8B95]" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar Mind..."
-              className="w-32 bg-transparent text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none sm:w-40"
+              placeholder="Buscar Mind…"
+              className="w-36 bg-transparent text-[14px] text-[#F5F2EB] placeholder-[#8B8B95] focus:outline-none sm:w-44"
             />
           </div>
 
@@ -203,161 +191,179 @@ export function CharactersView({
           />
           <button
             type="button"
-            onClick={() => void handleSyncOfficialMinds()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-[#DEC08A]/35 hover:text-[#FAF0DA]"
-            title="Sincronizar o restaurar los 12 Minds oficiales"
+            onClick={() => importRef.current?.click()}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[12px] border border-white/[0.15] bg-transparent px-4 py-[11px] text-[14px] font-medium text-[#E4E4E7] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin text-[#DEC08A]' : ''}`} />
-            <span className="hidden sm:inline">Sincronizar</span>
+            Importar JSON
           </button>
 
           <button
             type="button"
-            onClick={() => importRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#DEC08A]/35 hover:text-[#FAF0DA]"
+            onClick={() => void handleSyncOfficialMinds()}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[12px] border border-white/[0.15] bg-transparent px-4 py-[11px] text-[14px] font-medium text-[#E4E4E7] transition-colors hover:border-white/30 hover:bg-white/[0.04]"
+            title="Sincronizar o restaurar los Minds oficiales"
           >
-            <Upload className="h-3.5 w-3.5" /> Importar
+            {syncing && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#DEC08A]" />}
+            <span>Sincronizar</span>
           </button>
 
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="unbound-gold-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition hover:scale-[1.02] active:scale-95"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[12px] bg-[#D6B47C] px-[18px] py-[11px] text-[14px] font-semibold text-[#050507] transition-colors hover:bg-[#DEC08A]"
           >
-            <Plus className="h-3.5 w-3.5" /> Nuevo Mind
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
+            <span>Nuevo Mind</span>
           </button>
         </div>
       </header>
 
-      {/* Category Filter Bar */}
-      <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.05] bg-[#08090c]/60 px-6 py-2.5">
-        {(['Todos', ...MIND_CATEGORIES] as const).map((cat) => {
-          const count =
-            cat === 'Todos'
-              ? characters.length
-              : characters.filter((c) => (c.category ?? 'Creatividad') === cat).length;
-          const active = selectedCategory === cat;
-          return (
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto px-5 pb-10 pt-6 sm:px-8">
+        <div className="flex flex-col gap-6">
+          {/* Category Chips */}
+          <div className="flex flex-wrap gap-2.5">
+            {(['Todos', ...MIND_CATEGORIES] as const).map((cat) => {
+              const count =
+                cat === 'Todos'
+                  ? characters.length
+                  : characters.filter((c) => (c.category ?? 'Creatividad') === cat).length;
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`inline-flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 text-[14px] font-medium transition-colors ${
+                    active
+                      ? 'border-[#F5F2EB] bg-[#F5F2EB] text-[#050507]'
+                      : 'border-white/[0.12] bg-white/[0.04] text-[#D4D4D8] hover:border-white/25 hover:text-[#F5F2EB]'
+                  }`}
+                >
+                  <span>{cat}</span>
+                  <span className="font-mono text-[12px] opacity-70">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Minds Grid */}
+          <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
+            {/* Create Card */}
             <button
-              key={cat}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                active
-                  ? 'border-[#DEC08A]/50 bg-[#D6B47C]/20 text-[#FAF0DA]'
-                  : 'border-white/[0.07] bg-white/[0.02] text-zinc-400 hover:border-white/15 hover:text-zinc-200'
-              }`}
+              onClick={() => setCreating(true)}
+              className="flex min-h-[230px] cursor-pointer flex-col items-center justify-center gap-3.5 rounded-[24px] border border-dashed border-[#DEC08A]/40 bg-transparent p-6 text-[#DEC08A] transition-colors hover:border-[#DEC08A]/70 hover:bg-[#DEC08A]/[0.04]"
             >
-              <span>{cat}</span>
-              <span
-                className={`font-mono text-[10px] ${active ? 'text-[#DEC08A]' : 'text-zinc-500'}`}
-              >
-                {count}
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#DEC08A]/40">
+                <Plus className="h-[22px] w-[22px]" />
+              </span>
+              <span className="text-[16px] font-semibold">Crear un Mind</span>
+              <span className="text-[13px] text-[#A1A1AA]">
+                System prompt, temperatura y avatar con IA
               </span>
             </button>
-          );
-        })}
-      </div>
 
-      {/* Editorial Cards Roster */}
-      <div className="relative z-10 flex-1 overflow-y-auto px-6 py-6">
-        <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((char) => (
-            <div
-              key={char.id}
-              className="unbound-bronze-card group flex flex-col justify-between rounded-2xl p-5 transition duration-300 hover:-translate-y-1 hover:border-[#DEC08A]/50"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    {char.avatarDataUrl ? (
-                      <img
-                        src={char.avatarDataUrl}
-                        alt={char.name}
-                        className="h-12 w-12 rounded-2xl border border-[#DEC08A]/35 object-cover shadow-lg"
-                      />
-                    ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#DEC08A]/25 bg-gradient-to-br from-[#FAF0DA]/15 to-[#7C5C2C]/20 text-xl">
-                        {char.avatarEmoji}
-                      </span>
-                    )}
-                    <div>
-                      <h3 className="font-display text-base font-semibold text-[#FAF0DA]">
-                        {char.name}
-                      </h3>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                        {char.category && (
-                          <span className="text-[#DEC08A]/90">{char.category}</span>
-                        )}
-                        {char.isUncensoredRecommended && (
-                          <span className="inline-flex items-center gap-0.5 text-amber-300">
-                            · <Flame className="h-2.5 w-2.5" /> Uncensored
-                          </span>
-                        )}
-                        <span className="text-zinc-500">· T:{char.temperature.toFixed(2)}</span>
+            {filtered.map((char, idx) => {
+              const bg = AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length];
+              return (
+                <article
+                  key={char.id}
+                  className="group flex min-w-0 flex-col gap-4 rounded-[24px] border border-white/[0.08] bg-[#0F1116] p-6 transition-colors hover:border-white/[0.16]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      {char.avatarDataUrl ? (
+                        <img
+                          src={char.avatarDataUrl}
+                          alt={char.name}
+                          className="h-[52px] w-[52px] shrink-0 rounded-full border border-[#DEC08A]/35 object-cover"
+                        />
+                      ) : (
+                        <span
+                          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-[22px] text-[#08080A]"
+                          style={{ background: bg }}
+                        >
+                          {char.avatarEmoji || (char.name.trim()[0] || 'M').toUpperCase()}
+                        </span>
+                      )}
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <h2 className="truncate font-display text-[20px] font-semibold tracking-[-0.02em] text-[#F5F2EB]">
+                          {char.name}
+                        </h2>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-[#A1A1AA]">
+                          <span>{char.category ?? 'Creatividad'}</span>
+                          {char.isUncensoredRecommended && (
+                            <span className="inline-flex items-center gap-0.5 text-[#DEC08A]">
+                              · <Flame className="h-3 w-3" /> Uncensored
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-0.5 opacity-60 transition group-hover:opacity-100">
-                    <button
-                      type="button"
-                      onClick={() => exportCharacter(char)}
-                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-[#DEC08A]"
-                      title="Exportar JSON"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void db.characters.delete(char.id)}
-                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-500/20 hover:text-rose-300"
-                      title="Eliminar Mind"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <p className="mt-3.5 text-[13px] leading-relaxed text-zinc-200/90">
-                  {char.tagline}
-                </p>
-
-                {char.capabilities && char.capabilities.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {char.capabilities.map((cap) => (
-                      <span
-                        key={cap}
-                        className="rounded-md border border-[#DEC08A]/15 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-zinc-300"
+                    <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+                      <button
+                        type="button"
+                        onClick={() => exportCharacter(char)}
+                        className="rounded-[8px] p-1.5 text-[#8B8B95] hover:bg-white/10 hover:text-[#DEC08A]"
+                        title="Exportar JSON"
                       >
-                        {cap}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {char.firstMessage && (
-                  <div className="mt-3.5 rounded-xl border border-white/[0.07] bg-black/40 px-3.5 py-2.5">
-                    <div className="mb-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[#DEC08A]/80">
-                      Presentación
+                        <Download className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void db.characters.delete(char.id)}
+                        className="rounded-[8px] p-1.5 text-[#8B8B95] hover:bg-[#FB7185]/20 hover:text-[#FB7185]"
+                        title="Eliminar Mind"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
-                    <p className="text-xs leading-relaxed text-zinc-300/90">
-                      &ldquo;{char.firstMessage}&rdquo;
-                    </p>
                   </div>
-                )}
-              </div>
 
-              <button
-                type="button"
-                onClick={() => onStartCharacterChat(char)}
-                className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#DEC08A]/30 bg-[#D6B47C]/15 py-2.5 text-xs font-semibold text-[#FAF0DA] transition hover:bg-[#D6B47C]/25"
-              >
-                <MessageSquare className="h-3.5 w-3.5" />
-                Iniciar conversación
-              </button>
-            </div>
-          ))}
+                  <p className="text-[15px] leading-[1.6] text-[#B4B4BC]">{char.tagline}</p>
+
+                  {char.capabilities && char.capabilities.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {char.capabilities.map((cap) => (
+                        <span
+                          key={cap}
+                          className="rounded-full border border-white/[0.1] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] text-[#C9C9D0]"
+                        >
+                          {cap}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {char.firstMessage && (
+                    <div className="rounded-[14px] border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5">
+                      <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#8B8B95]">
+                        Presentación
+                      </div>
+                      <p className="line-clamp-2 text-[13px] leading-[1.55] text-[#B4B4BC]">
+                        &ldquo;{char.firstMessage}&rdquo;
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+                    <span className="font-mono text-[12px] text-[#A1A1AA]">
+                      Temp. {char.temperature.toFixed(1)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onStartCharacterChat(char)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-[11px] border border-[#DEC08A]/[0.27] bg-[#DEC08A]/[0.1] px-4 py-[9px] text-[14px] font-semibold text-[#DEC08A] transition-colors hover:bg-[#DEC08A]/[0.18]"
+                    >
+                      Usar
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -370,32 +376,34 @@ export function CharactersView({
           <form
             onSubmit={handleCreate}
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-pop max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-3xl border border-[#DEC08A]/25 bg-[#0d0e13] p-6 shadow-2xl"
+            className="animate-modal-pop max-h-[90vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-[26px] border border-white/[0.12] bg-[#0F1116] p-7 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-semibold text-[#FAF0DA]">Crear nuevo Mind</h3>
+              <h3 className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[#F5F2EB]">
+                Crear nuevo Mind
+              </h3>
               <button
                 type="button"
                 onClick={() => setCreating(false)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                className="rounded-[10px] p-1.5 text-[#A1A1AA] hover:bg-white/10 hover:text-[#F5F2EB]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               {avatarDataUrl ? (
                 <img
                   src={avatarDataUrl}
                   alt="Avatar"
-                  className="h-14 w-14 rounded-2xl border border-[#DEC08A]/40 object-cover"
+                  className="h-14 w-14 rounded-full border border-[#DEC08A]/40 object-cover"
                 />
               ) : (
                 <input
                   type="text"
                   value={avatarEmoji}
                   onChange={(e) => setAvatarEmoji(e.target.value)}
-                  className="h-14 w-14 rounded-2xl border border-white/10 bg-black/50 text-center text-xl text-[#FAF0DA] focus:border-[#DEC08A]/50 focus:outline-none"
+                  className="h-14 w-14 rounded-full border border-white/[0.15] bg-[#08090C] text-center text-xl text-[#FAF0DA] focus:border-[#DEC08A]/50 focus:outline-none"
                 />
               )}
               <div className="flex-1 space-y-1.5">
@@ -404,40 +412,38 @@ export function CharactersView({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Nombre del Mind (ej. Director de Arte, Guionista Noir...)"
-                  className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-sm text-[#FAF0DA] focus:border-[#DEC08A]/50 focus:outline-none"
+                  placeholder="Nombre del Mind (ej. Arquitecto de software…)"
+                  className="w-full rounded-[12px] border border-white/[0.15] bg-[#08090C] px-3.5 py-2.5 text-[14px] text-[#F5F2EB] placeholder-[#8B8B95] focus:border-[#DEC08A]/50 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => void handleGenerateAvatar()}
                   disabled={!name.trim() || generatingAvatar}
-                  className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#DEC08A] hover:text-[#FAF0DA] disabled:opacity-40"
+                  className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[12px] text-[#DEC08A] hover:text-[#FAF0DA] disabled:opacity-40"
                 >
                   {generatingAvatar ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Wand2 className="h-3 w-3" />
+                    <Wand2 className="h-3.5 w-3.5" />
                   )}
                   Generar Avatar con IA (Gratis $0)
                 </button>
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-400">
-                  Descripción corta
-                </label>
+                <label className="mb-1.5 block text-[13px] text-[#D4D4D8]">Descripción corta</label>
                 <input
                   type="text"
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
                   placeholder="Especialidad o estilo"
-                  className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs text-zinc-100 focus:border-[#DEC08A]/50 focus:outline-none"
+                  className="w-full rounded-[12px] border border-white/[0.15] bg-[#08090C] px-3.5 py-2.5 text-[14px] text-[#F5F2EB] placeholder-[#8B8B95] focus:border-[#DEC08A]/50 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-400">
+                <label className="mb-1.5 block text-[13px] text-[#D4D4D8]">
                   Saludo automático (opcional)
                 </label>
                 <input
@@ -445,13 +451,13 @@ export function CharactersView({
                   value={firstMessage}
                   onChange={(e) => setFirstMessage(e.target.value)}
                   placeholder="Primer mensaje al abrir chat"
-                  className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs text-zinc-100 focus:border-[#DEC08A]/50 focus:outline-none"
+                  className="w-full rounded-[12px] border border-white/[0.15] bg-[#08090C] px-3.5 py-2.5 text-[14px] text-[#F5F2EB] placeholder-[#8B8B95] focus:border-[#DEC08A]/50 focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-400">
+              <label className="mb-1.5 block text-[13px] text-[#D4D4D8]">
                 System Prompt (Personalidad y reglas)
               </label>
               <textarea
@@ -459,20 +465,18 @@ export function CharactersView({
                 required
                 value={systemPrompt}
                 onChange={(e) => setSystemPrompt(e.target.value)}
-                placeholder="Define cómo piensa, habla y responde este Mind..."
-                className="w-full rounded-xl border border-white/10 bg-black/50 p-3 text-sm text-zinc-100 focus:border-[#DEC08A]/50 focus:outline-none"
+                placeholder="Define cómo piensa, habla y responde este Mind…"
+                className="w-full rounded-[14px] border border-white/[0.15] bg-[#08090C] p-3.5 text-[14px] text-[#F5F2EB] placeholder-[#8B8B95] focus:border-[#DEC08A]/50 focus:outline-none"
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3.5 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-400">
-                  Categoría
-                </label>
+                <label className="mb-1.5 block text-[13px] text-[#D4D4D8]">Categoría</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as MindCategory)}
-                  className="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs text-zinc-100 focus:border-[#DEC08A]/50 focus:outline-none"
+                  className="w-full rounded-[12px] border border-white/[0.15] bg-[#08090C] px-3 py-2.5 text-[13px] text-[#F5F2EB] focus:border-[#DEC08A]/50 focus:outline-none"
                 >
                   {MIND_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -482,13 +486,13 @@ export function CharactersView({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-400">
+                <label className="mb-1.5 block text-[13px] text-[#D4D4D8]">
                   Modelo por defecto
                 </label>
                 <select
                   value={defaultModelId}
                   onChange={(e) => setDefaultModelId(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs text-zinc-100 focus:border-[#DEC08A]/50 focus:outline-none"
+                  className="w-full rounded-[12px] border border-white/[0.15] bg-[#08090C] px-3 py-2.5 text-[13px] text-[#F5F2EB] focus:border-[#DEC08A]/50 focus:outline-none"
                 >
                   {TEXT_MODELS.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -498,33 +502,33 @@ export function CharactersView({
                 </select>
               </div>
               <div>
-                <div className="mb-1 flex justify-between font-mono text-[10px] uppercase text-zinc-400">
+                <div className="mb-1.5 flex justify-between text-[13px] text-[#D4D4D8]">
                   <span>Temperatura</span>
-                  <span className="text-[#FAF0DA]">{temperature.toFixed(2)}</span>
+                  <span className="font-mono text-[#DEC08A]">{temperature.toFixed(1)}</span>
                 </div>
                 <input
                   type="range"
                   min={0}
                   max={1.3}
-                  step={0.05}
+                  step={0.1}
                   value={temperature}
                   onChange={(e) => setTemperature(Number(e.target.value))}
-                  className="mt-2 w-full accent-[#D6B47C]"
+                  className="mt-2.5 w-full accent-[#D6B47C]"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setCreating(false)}
-                className="rounded-full px-4 py-2 text-xs text-zinc-400 hover:text-zinc-200"
+                className="cursor-pointer rounded-[12px] border border-white/[0.15] px-4 py-2.5 text-[14px] font-medium text-[#D4D4D8] hover:bg-white/[0.04]"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="unbound-gold-btn rounded-full px-5 py-2 text-xs font-semibold"
+                className="cursor-pointer rounded-[12px] bg-[#D6B47C] px-5 py-2.5 text-[14px] font-semibold text-[#050507] hover:bg-[#DEC08A]"
               >
                 Guardar Mind
               </button>
