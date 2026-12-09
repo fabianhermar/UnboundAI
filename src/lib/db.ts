@@ -117,7 +117,7 @@ export interface GeneratedVideo {
   id: string;
   prompt: string;
   modelId: string;
-  aspectRatio: '16:9' | '9:16' | '1:1';
+  aspectRatio: '16:9' | '9:16' | '1:1' | '4:3' | '21:9';
   durationSeconds: number;
   kind: 'storyboard' | 'video' | 'queued';
   posterDataUrl?: string;

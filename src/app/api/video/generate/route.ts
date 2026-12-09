@@ -12,14 +12,15 @@ import { fetchPollinationsImage } from '@/lib/pollinations';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const VALID_ASPECT_RATIOS = new Set(['16:9', '9:16', '1:1'] as const);
-type ValidAspectRatio = '16:9' | '9:16' | '1:1';
+const VALID_ASPECT_RATIOS = new Set(['16:9', '9:16', '1:1', '4:3', '21:9'] as const);
+type ValidAspectRatio = '16:9' | '9:16' | '1:1' | '4:3' | '21:9';
 
 interface VideoRequestBody {
   modelId?: string;
   prompt?: string;
   aspectRatio?: string;
   durationSeconds?: number;
+  qualityProfile?: 'quality' | 'speed' | 'cost';
   referenceImageDataUrl?: string;
   keys?: {
     venice?: string;
@@ -58,23 +59,38 @@ export async function POST(req: Request) {
     );
   }
 
+  const qualityProfile =
+    body.qualityProfile === 'quality' || body.qualityProfile === 'cost'
+      ? body.qualityProfile
+      : 'speed';
+
   // 1. Free / Preview storyboard mode (generates a high-res animated storyboard keyframe)
   if (model.provider === 'demo' || model.provider === 'pollinations') {
-    const dims =
+    const baseDims =
       aspectRatio === '9:16'
         ? { w: 720, h: 1280 }
         : aspectRatio === '1:1'
-        ? { w: 1024, h: 1024 }
-        : { w: 1280, h: 720 };
+          ? { w: 1024, h: 1024 }
+          : aspectRatio === '4:3'
+            ? { w: 1024, h: 768 }
+            : aspectRatio === '21:9'
+              ? { w: 1344, h: 576 }
+              : { w: 1280, h: 720 };
+    const scale = qualityProfile === 'quality' ? 1.15 : qualityProfile === 'cost' ? 0.75 : 1;
+    const dims = {
+      w: Math.max(256, Math.min(1536, Math.round((baseDims.w * scale) / 64) * 64)),
+      h: Math.max(256, Math.min(1536, Math.round((baseDims.h * scale) / 64) * 64)),
+    };
     const seed = Math.floor(Math.random() * 1_000_000_000);
     const result = await fetchPollinationsImage({
       prompt: `${prompt}, cinematic film frame, motion blur, movie still`,
-      model: 'flux',
+      model: qualityProfile === 'cost' ? 'turbo' : 'flux',
       width: dims.w,
       height: dims.h,
       seed,
       safeMode: false,
-      timeoutMs: 22_000,
+      enhance: qualityProfile === 'quality',
+      timeoutMs: qualityProfile === 'quality' ? 28_000 : 22_000,
     });
 
     if (!result.ok) {

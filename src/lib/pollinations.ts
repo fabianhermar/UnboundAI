@@ -9,6 +9,7 @@ export interface PollinationsImageOptions {
   height: number;
   seed: number;
   safeMode?: boolean;
+  enhance?: boolean;
   timeoutMs?: number;
 }
 
@@ -56,6 +57,9 @@ export async function fetchPollinationsImage(
       nologo: 'true',
       safe: opts.safeMode ? 'true' : 'false',
     });
+    if (opts.enhance) {
+      params.set('enhance', 'true');
+    }
     if (candidate) {
       params.set('model', candidate);
     }

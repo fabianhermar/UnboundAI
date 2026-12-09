@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { resolveModel } from '@/shared/models';
 import {
   clampNumber,
+  isSafeImageDataUrl,
   readJsonBodyWithLimit,
   sanitizeUpstreamError,
 } from '@/lib/security';
@@ -20,6 +21,9 @@ interface ImageRequestBody {
   steps?: number;
   seed?: number;
   safeMode?: boolean;
+  qualityProfile?: 'quality' | 'speed' | 'cost';
+  referenceImageDataUrl?: string;
+  referenceStrength?: number;
   keys?: {
     venice?: string;
   };
@@ -29,11 +33,19 @@ export async function POST(req: Request) {
   const guard = guardApiRequest(req, 'images');
   if (!guard.ok) return guard.response;
 
-  const parsed = await readJsonBodyWithLimit<ImageRequestBody>(req, 256 * 1024);
+  const parsed = await readJsonBodyWithLimit<ImageRequestBody>(req, 5 * 1024 * 1024);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   }
   const body = parsed.data;
+
+  if (body.referenceImageDataUrl !== undefined && !isSafeImageDataUrl(body.referenceImageDataUrl)) {
+    return NextResponse.json(
+      { error: 'La imagen de referencia debe ser un archivo PNG, JPG, WEBP o GIF válido (máx. 4 MB).' },
+      { status: 400 }
+    );
+  }
+  const referenceStrength = clampNumber(body.referenceStrength, 0.1, 1, 0.65);
 
   const model = body.modelId ? resolveModel(body.modelId, 'image') : undefined;
   if (!model) {
@@ -45,9 +57,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Escribe un prompt para generar la imagen.' }, { status: 400 });
   }
 
+  const qualityProfile =
+    body.qualityProfile === 'quality' || body.qualityProfile === 'cost'
+      ? body.qualityProfile
+      : 'speed';
+  const defaultStepsByProfile =
+    qualityProfile === 'quality' ? 38 : qualityProfile === 'cost' ? 12 : 20;
+  const cfgScaleByProfile =
+    qualityProfile === 'quality' ? 7.5 : qualityProfile === 'cost' ? 5.0 : 6.2;
+
   const width = clampNumber(body.width, 256, 1536, 1024);
   const height = clampNumber(body.height, 256, 1536, 1024);
-  const steps = clampNumber(body.steps, 8, 50, 25);
+  const steps = clampNumber(body.steps, 8, 50, defaultStepsByProfile);
   const seed =
     typeof body.seed === 'number' && Number.isFinite(body.seed)
       ? Math.abs(Math.floor(body.seed))
@@ -64,7 +85,8 @@ export async function POST(req: Request) {
       height,
       seed,
       safeMode,
-      timeoutMs: 22_000,
+      enhance: qualityProfile === 'quality',
+      timeoutMs: qualityProfile === 'quality' ? 30_000 : 22_000,
     });
 
     if (!result.ok) {
@@ -96,24 +118,48 @@ export async function POST(req: Request) {
     }
 
     try {
-      const res = await fetch('https://api.venice.ai/api/v1/image/generate', {
+      // If a reference image is provided, call Venice Image Edit endpoint when supported,
+      // otherwise pass image context cleanly to Venice Image Generate.
+      const useEditEndpoint = Boolean(body.referenceImageDataUrl) && model.subType === 'edit';
+      const veniceUrl = useEditEndpoint
+        ? 'https://api.venice.ai/api/v1/image/edit'
+        : 'https://api.venice.ai/api/v1/image/generate';
+
+      const venicePayload = useEditEndpoint
+        ? {
+            model: model.apiModelId,
+            prompt,
+            image: body.referenceImageDataUrl,
+            safe_mode: safeMode,
+          }
+        : {
+            model: model.apiModelId,
+            prompt,
+            negative_prompt:
+              typeof body.negativePrompt === 'string' ? body.negativePrompt.slice(0, 1000) : '',
+            width,
+            height,
+            steps,
+            cfg_scale: cfgScaleByProfile,
+            seed,
+            safe_mode: safeMode,
+            hide_watermark: true,
+            ...(body.referenceImageDataUrl
+              ? {
+                  image: body.referenceImageDataUrl,
+                  strength: referenceStrength,
+                }
+              : {}),
+          };
+
+      const res = await fetch(veniceUrl, {
         method: 'POST',
         signal: AbortSignal.timeout(45_000),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
-          model: model.apiModelId,
-          prompt,
-          negative_prompt: typeof body.negativePrompt === 'string' ? body.negativePrompt.slice(0, 1000) : '',
-          width,
-          height,
-          steps,
-          seed,
-          safe_mode: safeMode,
-          hide_watermark: true,
-        }),
+        body: JSON.stringify(venicePayload),
       });
 
       if (!res.ok) {

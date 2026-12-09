@@ -157,6 +157,8 @@ export async function streamChatCompletion({
   }
 }
 
+export type ImageQualityProfile = 'quality' | 'speed' | 'cost';
+
 export interface GenerateImageOptions {
   modelId: string;
   prompt: string;
@@ -166,6 +168,9 @@ export interface GenerateImageOptions {
   steps?: number;
   seed?: number;
   safeMode?: boolean;
+  qualityProfile?: ImageQualityProfile;
+  referenceImageDataUrl?: string;
+  referenceStrength?: number;
   settings: AppSettings;
 }
 
@@ -188,6 +193,9 @@ export async function generateImage(opts: GenerateImageOptions): Promise<Generat
       steps: opts.steps,
       seed: opts.seed,
       safeMode: Boolean(opts.safeMode),
+      qualityProfile: opts.qualityProfile,
+      referenceImageDataUrl: opts.referenceImageDataUrl,
+      referenceStrength: opts.referenceStrength,
       keys: {
         venice: opts.settings.veniceKey,
       },
@@ -201,11 +209,14 @@ export async function generateImage(opts: GenerateImageOptions): Promise<Generat
   return data;
 }
 
+export type VideoAspectRatio = '16:9' | '9:16' | '1:1' | '4:3' | '21:9';
+
 export interface GenerateVideoOptions {
   modelId: string;
   prompt: string;
-  aspectRatio: '16:9' | '9:16' | '1:1';
+  aspectRatio: VideoAspectRatio;
   durationSeconds: number;
+  qualityProfile?: ImageQualityProfile;
   referenceImageDataUrl?: string;
   settings: AppSettings;
 }
@@ -216,7 +227,7 @@ export interface GenerateVideoResult {
   videoUrl?: string;
   queueId?: string;
   durationSeconds: number;
-  aspectRatio: '16:9' | '9:16' | '1:1';
+  aspectRatio: VideoAspectRatio;
   modelId: string;
   notice?: string;
 }
@@ -230,6 +241,7 @@ export async function generateVideo(opts: GenerateVideoOptions): Promise<Generat
       prompt: opts.prompt,
       aspectRatio: opts.aspectRatio,
       durationSeconds: opts.durationSeconds,
+      qualityProfile: opts.qualityProfile,
       referenceImageDataUrl: opts.referenceImageDataUrl,
       keys: {
         venice: opts.settings.veniceKey,
