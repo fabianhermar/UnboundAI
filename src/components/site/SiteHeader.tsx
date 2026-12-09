@@ -26,7 +26,7 @@ export function SiteHeader() {
       <a href="#contenido-principal" className="skip-link">
         Saltar al contenido principal
       </a>
-      <header className="sticky top-0 z-40 bg-[#050507]/70 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#06070A]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <Link
             href="/"
