@@ -2,14 +2,14 @@
   "name": "UnboundAI — Espacio de IA privado",
   "short_name": "UnboundAI",
   "description": "Espacio de trabajo de IA centrado en privacidad con almacenamiento local en el navegador y acceso multimodelo con tu propia API key.",
-  "start_url": "/chat",
+  "start_url": "./chat/",
   "display": "standalone",
   "background_color": "#070709",
   "theme_color": "#070709",
   "orientation": "any",
   "icons": [
     {
-      "src": "/logo.svg",
+      "src": "./logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

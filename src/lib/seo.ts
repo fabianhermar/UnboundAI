@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 
-export const SITE_URL = 'https://chat.ccut.app';
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://fabianhermar.github.io/UnboundAI'
+).replace(/\/+$/, '');
 export const SITE_NAME = 'UnboundAI';
 
 interface PageMetadataInput {

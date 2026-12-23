@@ -9,7 +9,9 @@ export const DEFAULT_LOCALE: Locale = 'es';
 
 export const SITE_CONFIG = {
   name: 'UnboundAI',
-  url: 'https://chat.ccut.app',
+  url: (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://fabianhermar.github.io/UnboundAI'
+  ).replace(/\/+$/, ''),
   defaultTitle: 'UnboundAI — Espacio de IA privado con tus propias claves',
   defaultDescription:
     'Trabaja con múltiples modelos de texto, imagen, video y audio desde un solo espacio. Tu historial se guarda en tu navegador y tú eliges el proveedor con tu propia API key.',

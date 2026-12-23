@@ -15,7 +15,7 @@
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.5-050507?style=for-the-badge&logo=next.js&logoColor=FAF0DA" alt="Next.js 16.5" /></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.3-050507?style=for-the-badge&logo=react&logoColor=DEC08A" alt="React 19.3" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-7.0-050507?style=for-the-badge&logo=typescript&logoColor=DEC08A" alt="TypeScript" /></a>
-  <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Deploy-Vercel-050507?style=for-the-badge&logo=vercel&logoColor=FAF0DA" alt="Deploy on Vercel" /></a>
+  <a href="https://pages.github.com/"><img src="https://img.shields.io/badge/Deploy-GitHub%20Pages-050507?style=for-the-badge&logo=github&logoColor=FAF0DA" alt="Deploy on GitHub Pages" /></a>
   <a href="#arquitectura-de-privacidad"><img src="https://img.shields.io/badge/Privacidad-0%20KB%20Server%20Log-7C5C2C?style=for-the-badge" alt="Zero Retention" /></a>
 </p>
 
@@ -26,7 +26,7 @@
   <a href="#seguridad-en-profundidad"><strong>Seguridad</strong></a> ·
   <a href="#catalogo-de-12-minds-especialistas"><strong>12 Minds</strong></a> ·
   <a href="#kit-de-marca-oficial"><strong>Kit de Marca</strong></a> ·
-  <a href="#despliegue-en-vercel"><strong>Vercel</strong></a>
+  <a href="#despliegue-en-github-pages"><strong>GitHub Pages</strong></a>
 </p>
 
 <br />
@@ -187,24 +187,30 @@ Abre `http://localhost:3000` (Landing), `http://localhost:3000/chat` (Workspace)
 
 ---
 
-## Despliegue en Vercel
+## Despliegue en GitHub Pages
 
-UnboundAI está configurado de forma nativa para **Vercel** ([vercel.json](vercel.json)), con soporte completo para **Next.js 16.5**, **Streaming SSE** (`maxDuration = 60` en rutas de chat, imagen y video), **View Transitions** y cabeceras HTTP de seguridad en [next.config.ts](next.config.ts).
+UnboundAI compila como un **sitio estático 100% client-side** (`output: 'export'` en [next.config.ts](next.config.ts)), listo para desplegarse gratis y en un solo paso en **GitHub Pages** mediante el workflow [.github/workflows/deploy-github-pages.yml](.github/workflows/deploy-github-pages.yml).
 
-### Opción 1: Despliegue automático desde GitHub (Recomendado)
-1. Importa este repositorio en [vercel.com/new](https://vercel.com/new).
-2. Vercel detectará automáticamente `vercel.json` (`framework: nextjs`, `pnpm install --frozen-lockfile`, `pnpm build`).
-3. (Opcional) Configura tus variables de entorno en **Project Settings → Environment Variables** (`OPENROUTER_API_KEY`, `VENICE_API_KEY`, `UNBOUND_ACCESS_TOKEN`, `UNBOUND_ALLOW_LOCAL_CUSTOM_ENDPOINT=false`).
-4. Haz clic en **Deploy**.
+### Cómo activar el despliegue automático (1 sola vez)
+1. Sube tus cambios a la rama `main` de tu repositorio en GitHub.
+2. En tu repositorio, ve a **Settings → Pages**.
+3. En **Build and deployment → Source**, selecciona **GitHub Actions**.
+4. Cada `push` a `main` (o ejecución manual desde la pestaña **Actions → Deploy to GitHub Pages → Run workflow**) compilará `out/` y publicará la app automáticamente.
 
 > [!TIP]
-> Para reforzar aún más el rate-limiting en despliegues públicos de alto tráfico, puedes activar **Vercel Firewall** sobre `/api/*` en el panel de Vercel para complementar el rate-limiter integrado en [src/lib/api-guard.ts](src/lib/api-guard.ts).
+> El workflow detecta automáticamente el `basePath` y la URL final (`https://<usuario>.github.io/<repo>/` o tu dominio personalizado si lo configuras en GitHub Pages) usando `actions/configure-pages@v5`, sin necesidad de editar `next.config.ts`.
 
-### Opción 2: Despliegue desde CLI
+### Compilar localmente para GitHub Pages
 
 ```bash
-npx vercel --prod
+# Compilación estática en raíz (dominio personalizado o prueba local)
+pnpm build
+
+# Compilación simulando subruta de GitHub Pages (ej. /UnboundAI)
+NEXT_PUBLIC_BASE_PATH=/UnboundAI pnpm build
 ```
+
+La salida estática lista para subir queda en la carpeta `out/`.
 
 ---
 

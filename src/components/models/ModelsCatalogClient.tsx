@@ -13,6 +13,7 @@ const MODALITIES: Array<{ value: 'all' | ModelModality; label: string }> = [
   { value: 'image', label: 'Imagen' },
   { value: 'video', label: 'Video' },
   { value: 'audio', label: 'Audio' },
+  { value: 'rag', label: 'RAG y Embeddings' },
 ];
 
 const PROVIDERS: Array<{ value: 'all' | ProviderId; label: string }> = [
@@ -31,7 +32,10 @@ const ACCESS_FILTERS: Array<{ value: 'all' | 'free' | 'paid'; label: string }> =
 ];
 
 function getLaunchHref(model: PublicModelItem): string {
-  const tabMap: Record<ModelModality, string> = {
+  if (model.modality === 'rag') {
+    return '/docs';
+  }
+  const tabMap: Record<Exclude<ModelModality, 'rag'>, string> = {
     text: 'chat',
     image: 'images',
     video: 'video',

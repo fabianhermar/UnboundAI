@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { withBasePath } from '@/lib/base-path';
 
 /**
  * Instant-start Hero Video Background:
@@ -50,13 +51,13 @@ export function HeroVideoBackground() {
     >
       <video
         ref={videoRef}
-        src="/background/hero-optimized.mp4"
+        src={withBasePath('/background/hero-optimized.mp4')}
         autoPlay
         muted
         loop
         playsInline
         preload="metadata"
-        poster="/background/hero-poster.jpg"
+        poster={withBasePath('/background/hero-poster.jpg')}
         className="h-full w-full scale-[1.03] object-cover opacity-75 will-change-transform"
       />
 

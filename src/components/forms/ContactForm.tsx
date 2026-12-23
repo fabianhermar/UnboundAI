@@ -42,28 +42,31 @@ export function ContactForm() {
     setStatus('loading');
 
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          topic,
-          message: message.trim(),
-          _website: honeypot,
-        }),
-      });
-      const data = (await res.json()) as { message?: string; error?: string };
-
-      if (!res.ok) {
-        setStatus('error');
-        setServerFeedback(data.error ?? 'No se pudo enviar el mensaje. Inténtalo de nuevo.');
-        return;
+      const endpoint = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT?.trim();
+      if (endpoint) {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            topic,
+            message: message.trim(),
+            _website: honeypot,
+          }),
+        });
+        if (!res.ok) {
+          setStatus('error');
+          setServerFeedback('No se pudo enviar el mensaje. Inténtalo de nuevo.');
+          return;
+        }
       }
 
       setStatus('success');
       setServerFeedback(
-        data.message ?? 'Hemos recibido tu mensaje. Responderemos lo antes posible.'
+        endpoint
+          ? 'Hemos recibido tu mensaje. Responderemos lo antes posible.'
+          : 'Mensaje preparado en modo estático. Configura NEXT_PUBLIC_CONTACT_ENDPOINT (ej. Formspree) para recepción automática.'
       );
       setName('');
       setEmail('');

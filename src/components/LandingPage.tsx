@@ -6,6 +6,7 @@ import { LandingModelsSection } from '@/components/landing/LandingModelsSection'
 import { LandingAmbientBackdrop } from '@/components/landing/LandingAmbientBackdrop';
 import { FinalPromptCta } from '@/components/landing/FinalPromptCta';
 import { STARTER_CHARACTERS } from '@/data/starter-minds';
+import { withBasePath } from '@/lib/base-path';
 import { ALL_MODELS } from '@/shared/models';
 
 const PROVIDERS = ['Venice', 'OpenRouter', 'RunPod', 'vLLM', 'Ollama', 'FLUX'] as const;
@@ -177,7 +178,7 @@ export function LandingPage() {
 
                     <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/[0.14] bg-[#050507]">
                       <Image
-                        src="/landing/hero-monolith.jpg"
+                        src={withBasePath('/landing/hero-monolith.jpg')}
                         alt="Monolito brutalista de obsidiana sobre agua oscura iluminado por luz dorada"
                         fill
                         sizes="(max-width: 1024px) 100vw, 720px"
@@ -278,7 +279,7 @@ export function LandingPage() {
                       className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.14] bg-[#07080B]"
                     >
                       <Image
-                        src={card.src}
+                        src={withBasePath(card.src)}
                         alt={card.alt}
                         fill
                         sizes="(max-width: 640px) 45vw, 180px"
@@ -333,8 +334,8 @@ export function LandingPage() {
 
                 <div className="relative aspect-video overflow-hidden rounded-xl border border-white/[0.14] bg-[#050507]">
                   <video
-                    src="/background/hero-optimized.mp4"
-                    poster="/background/hero-poster.jpg"
+                    src={withBasePath('/background/hero-optimized.mp4')}
+                    poster={withBasePath('/background/hero-poster.jpg')}
                     autoPlay
                     loop
                     muted

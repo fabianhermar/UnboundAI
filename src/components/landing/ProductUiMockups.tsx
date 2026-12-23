@@ -8,6 +8,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { ShowcaseTabId } from '@/content/landing';
+import { withBasePath } from '@/lib/base-path';
 
 /**
  * Editorial showcase plates combining real bespoke studio imagery with clean HTML/CSS UI chrome.
@@ -80,7 +81,7 @@ export function ShowcaseMockup({ tab }: { tab: ShowcaseTabId }) {
 
         <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-white/10 sm:col-span-7">
           <Image
-            src="/editorial/studio-architecture.jpg"
+            src={withBasePath('/editorial/studio-architecture.jpg')}
             alt="Muestra de dirección de arte arquitectónica en Studio de imágenes"
             fill
             sizes="(max-width: 768px) 100vw, 480px"
@@ -112,7 +113,7 @@ export function ShowcaseMockup({ tab }: { tab: ShowcaseTabId }) {
         <div className="mt-4 grid gap-4 sm:grid-cols-12">
           <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-white/10 sm:col-span-8">
             <Image
-              src="/editorial/studio-product.jpg"
+              src={withBasePath('/editorial/studio-product.jpg')}
               alt="Fotograma de muestra de diseño industrial para Video Studio"
               fill
               sizes="(max-width: 768px) 100vw, 520px"

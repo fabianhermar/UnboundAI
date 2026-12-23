@@ -1,6 +1,7 @@
 'use client';
 
 import type { ModelMaker } from '@/shared/models';
+import { withBasePath } from '@/lib/base-path';
 
 export const MAKER_LABELS: Record<ModelMaker, string> = {
   unbound: 'UnboundAI',
@@ -91,7 +92,7 @@ interface ModelLogoProps {
 }
 
 export function ModelLogo({ maker, size = 'md' }: ModelLogoProps) {
-  const src = MAKER_LOGO_SRC[maker] ?? '/logos/venice.svg';
+  const src = withBasePath(MAKER_LOGO_SRC[maker] ?? '/logos/venice.svg');
   const label = MAKER_LABELS[maker] ?? 'AI';
 
   const boxSize =

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { withBasePath } from '@/lib/base-path';
 import {
   ArrowUpRight,
   ChevronDown,
@@ -165,7 +166,7 @@ export function HeroInteractiveWorkbench() {
             <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#d4b47c]/25 bg-[#070709] sm:col-span-7">
               <div className="relative aspect-[16/10] w-full overflow-hidden">
                 <Image
-                  src="/editorial/studio-architecture.jpg"
+                  src={withBasePath('/editorial/studio-architecture.jpg')}
                   alt="Ejemplo de fotografía arquitectónica generada en estilo editorial oscuro"
                   fill
                   sizes="(max-width: 768px) 100vw, 420px"

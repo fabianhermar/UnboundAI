@@ -194,23 +194,47 @@ export async function speakNaturalSpanish(opts: {
     }
   };
 
-  // 1. Venice Cloud Neural TTS if Venice key + Venice TTS model requested
+  // 1. Venice Cloud Neural TTS directly from browser if Venice key + Venice TTS model requested
   if (opts.veniceApiKey?.trim() && opts.veniceModelId) {
     try {
       opts.onStatus?.('Generando audio neuronal (Venice)...');
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (opts.appAccessToken?.trim()) {
-        headers['X-Unbound-Token'] = opts.appAccessToken.trim();
-      }
-      const res = await fetch('/api/tts', {
+      const rawModel = opts.veniceModelId.replace(/^venice:audio:/, '');
+      const allowedModels = new Set([
+        'tts-kokoro',
+        'tts-elevenlabs-turbo-v2-5',
+        'tts-elevenlabs-v3',
+        'tts-gradium-v1',
+        'tts-minimax-speech-02-hd',
+        'tts-gemini-3-1-flash',
+      ]);
+      const model = allowedModels.has(rawModel) ? rawModel : 'tts-kokoro';
+      const voice =
+        model === 'tts-elevenlabs-turbo-v2-5' || model === 'tts-elevenlabs-v3'
+          ? opts.gender === 'male'
+            ? 'Brian'
+            : 'Alice'
+          : model === 'tts-gemini-3-1-flash'
+            ? opts.gender === 'male'
+              ? 'Puck'
+              : 'Kore'
+            : opts.gender === 'male'
+              ? 'em_alex'
+              : 'ef_dora';
+      const speed = Math.min(2.0, Math.max(0.5, opts.rate ?? 1.0));
+
+      const res = await fetch('https://api.venice.ai/api/v1/audio/speech', {
         method: 'POST',
-        headers,
+        signal: AbortSignal.timeout(35_000),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${opts.veniceApiKey.trim()}`,
+        },
         body: JSON.stringify({
-          text: clean,
-          modelId: opts.veniceModelId,
-          gender: opts.gender,
-          speed: opts.rate ?? 1.0,
-          keys: { venice: opts.veniceApiKey.trim() },
+          model,
+          input: clean,
+          voice,
+          response_format: 'mp3',
+          speed,
         }),
       });
 

@@ -28,12 +28,13 @@ export default function ModelosPage() {
             los modelos adicionales publicados en vivo por tu proveedor.
           </p>
 
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-5">
             {[
               { label: 'Texto y chat', count: PUBLIC_CATALOG_STATS.byModality.text },
               { label: 'Imagen', count: PUBLIC_CATALOG_STATS.byModality.image },
               { label: 'Video', count: PUBLIC_CATALOG_STATS.byModality.video },
               { label: 'Audio', count: PUBLIC_CATALOG_STATS.byModality.audio },
+              { label: 'RAG y Embeddings', count: PUBLIC_CATALOG_STATS.byModality.rag },
             ].map((stat) => (
               <Card key={stat.label} className="p-4">
                 <div className="font-display text-2xl font-semibold text-[#f5f6f8]">

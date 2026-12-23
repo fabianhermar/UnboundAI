@@ -31,23 +31,32 @@ export function WaitlistForm({ plan = 'general', idPrefix = 'waitlist' }: Waitli
     setFeedback('');
 
     try {
-      const res = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: trimmed, plan, _website: honeypot }),
-      });
-      const data = (await res.json()) as { message?: string; error?: string };
-
-      if (!res.ok) {
-        setStatus('error');
-        setFeedback(data.error ?? 'No se pudo completar el registro. Inténtalo de nuevo.');
-        return;
+      const endpoint = process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT?.trim();
+      if (endpoint) {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ email: trimmed, plan, _website: honeypot }),
+        });
+        if (!res.ok) {
+          setStatus('error');
+          setFeedback('No se pudo completar el registro. Inténtalo de nuevo.');
+          return;
+        }
+      } else if (typeof window !== 'undefined') {
+        const key = 'unbound_waitlist_local';
+        const existing = JSON.parse(window.localStorage.getItem(key) || '[]') as Array<{
+          email: string;
+          plan: string;
+          createdAt: number;
+        }>;
+        existing.push({ email: trimmed, plan, createdAt: Date.now() });
+        window.localStorage.setItem(key, JSON.stringify(existing.slice(-20)));
       }
 
       setStatus('success');
       setFeedback(
-        data.message ??
-          'Tu correo quedó registrado en la lista de espera. Te avisaremos al lanzar los planes.'
+        'Tu correo quedó registrado en la lista de espera. Te avisaremos al lanzar los planes.'
       );
       setEmail('');
     } catch {

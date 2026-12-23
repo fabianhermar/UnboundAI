@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono } from 'next/font/google';
 import { SITE_CONFIG } from '@/content/site';
+import { withBasePath } from '@/lib/base-path';
 import './globals.css';
 
 const jetbrainsMono = JetBrains_Mono({
@@ -17,10 +18,10 @@ export const metadata: Metadata = {
     template: '%s',
   },
   description: SITE_CONFIG.defaultDescription,
-  manifest: '/manifest.webmanifest',
+  manifest: withBasePath('/manifest.webmanifest'),
   icons: {
-    icon: [{ url: '/logo.svg', type: 'image/svg+xml' }],
-    apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }],
+    icon: [{ url: withBasePath('/logo.svg'), type: 'image/svg+xml' }],
+    apple: [{ url: withBasePath('/apple-icon'), sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,
