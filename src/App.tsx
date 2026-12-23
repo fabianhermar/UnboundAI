@@ -3,7 +3,7 @@
 import { addTransitionType, startTransition, useEffect, useMemo, useRef, useState, ViewTransition } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Menu } from 'lucide-react';
-import { ALL_MODELS, type AIModel } from './shared/models';
+import { ALL_MODELS } from './shared/models';
 import {
   db,
   DEFAULT_SETTINGS,
@@ -19,7 +19,8 @@ import {
   type SearchSource,
   type ToolStepRecord,
 } from './lib/db';
-import { streamChatCompletion, type ResolvedModelInfo } from './lib/api';
+import { generateConversationTitle, streamChatCompletion, type ResolvedModelInfo } from './lib/api';
+import { generateInstantSmartTitle } from './lib/utils/chat-title';
 import { Sidebar, type ActiveTab } from './components/Sidebar';
 import { ChatView } from './components/ChatView';
 import { ImageStudio } from './components/ImageStudio';
@@ -36,7 +37,7 @@ interface AppProps {
 }
 
 export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppProps) {
-  const [catalog, setCatalog] = useState<AIModel[]>(ALL_MODELS);
+  const catalog = ALL_MODELS;
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
 
   function handleTabChange(nextTab: ActiveTab) {
@@ -80,24 +81,6 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
   useEffect(() => {
     void ensureSeeded();
   }, []);
-
-  // Hydrate full live model catalog from /api/models (includes optional access token)
-  useEffect(() => {
-    const headers: Record<string, string> = {};
-    if (settings.appAccessToken?.trim()) {
-      headers['X-Unbound-Token'] = settings.appAccessToken.trim();
-    }
-    fetch('/api/models', { headers })
-      .then((res) => (res.ok ? (res.json() as Promise<{ models?: AIModel[] }>) : null))
-      .then((data) => {
-        if (data?.models && data.models.length > 0) {
-          setCatalog(data.models);
-        }
-      })
-      .catch(() => {
-        // Keep static fallback catalog
-      });
-  }, [settings.appAccessToken]);
 
   const textModels = useMemo(() => catalog.filter((m) => m.modality === 'text'), [catalog]);
   const imageModels = useMemo(() => catalog.filter((m) => m.modality === 'image'), [catalog]);
@@ -288,6 +271,27 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
     let resolvedInfo: ResolvedModelInfo | null = null;
     const selectedModelObj = textModels.find((m) => m.id === modelId);
 
+    // Batch high-frequency SSE token & reasoning updates via rAF (~60fps) to prevent main-thread stutter
+    let rafId: number | null = null;
+    let dirtyText = false;
+    let dirtyReasoning = false;
+    const flushStreamFrame = () => {
+      rafId = null;
+      if (dirtyText) {
+        dirtyText = false;
+        setStreamingText(accumulated);
+      }
+      if (dirtyReasoning) {
+        dirtyReasoning = false;
+        setStreamingReasoning(accumulatedReasoning);
+      }
+    };
+    const scheduleStreamFlush = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(flushStreamFrame);
+      }
+    };
+
     try {
       await streamChatCompletion({
         modelId,
@@ -322,13 +326,21 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
         },
         onReasoning: (chunk) => {
           accumulatedReasoning += chunk;
-          setStreamingReasoning(accumulatedReasoning);
+          dirtyReasoning = true;
+          scheduleStreamFlush();
         },
         onToken: (token) => {
           accumulated += token;
-          setStreamingText(accumulated);
+          dirtyText = true;
+          scheduleStreamFlush();
         },
       });
+
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      flushStreamFrame();
 
       if (accumulated.trim() || collectedImages.length > 0) {
         const info = resolvedInfo as ResolvedModelInfo | null;
@@ -352,6 +364,25 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
           setIncognitoMessages((prev) => [...prev, assistantMsg]);
         } else {
           await db.messages.put(assistantMsg);
+
+          // On the first user+assistant exchange, refine the chat title contextually (ChatGPT / Gemini style)
+          const userMessagesInTurn = historySnapshot.filter((m) => m.role === 'user');
+          if (userMessagesInTurn.length === 1 && accumulated.trim()) {
+            const firstUserContent = userMessagesInTurn[0].content;
+            const targetConvId = convId;
+            const currentSettings = settings;
+            const currentModelId = modelId;
+            void generateConversationTitle({
+              userMessage: firstUserContent,
+              assistantMessage: accumulated,
+              modelId: currentModelId,
+              settings: currentSettings,
+            }).then((aiTitle) => {
+              if (aiTitle) {
+                void db.conversations.update(targetConvId, { title: aiTitle });
+              }
+            });
+          }
         }
       }
     } catch (err) {
@@ -359,6 +390,10 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
         setChatError((err as Error).message);
       }
     } finally {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
       setIsStreaming(false);
       setStreamingText('');
       setStreamingReasoning('');
@@ -394,7 +429,7 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
       convId = crypto.randomUUID();
       await db.conversations.put({
         id: convId,
-        title: content.slice(0, 48),
+        title: generateInstantSmartTitle(content),
         modelId,
         characterId: activeCharacterId,
         folder: 'General',
@@ -478,7 +513,7 @@ export function App({ initialTab = 'chat', initialModelId, initialPrompt }: AppP
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#07070A] text-[#F5F2EB]">
       {/* Desktop Sidebar */}
-      <div className="hidden md:block">
+      <div className="hidden h-full shrink-0 md:block">
         <Sidebar
           activeTab={activeTab}
           onTabChange={handleTabChange}

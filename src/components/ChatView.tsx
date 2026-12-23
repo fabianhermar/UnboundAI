@@ -1,31 +1,21 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useState, useRef, useEffect } from 'react';
 import {
+  ArrowDown,
   ArrowUp,
   Square,
-  Copy,
-  Check,
   AlertCircle,
   Settings,
   X,
   Globe,
   Paperclip,
   FileText,
-  RotateCcw,
   SlidersHorizontal,
   Download,
-  ExternalLink,
-  Brain,
-  ChevronDown,
-  ChevronRight,
   Mic,
   MicOff,
-  Volume2,
-  VolumeX,
   EyeOff,
-  Loader2,
-  CheckCircle2,
   Image as ImageIcon,
   Video,
   Sparkles,
@@ -46,7 +36,9 @@ import { ModelSelector } from './ModelSelector';
 import { ArtifactPreviewModal } from './ArtifactPreviewModal';
 import { UnboundLogo } from './UnboundLogo';
 import { ChatParamsDrawer } from './chat/ChatParamsDrawer';
+import { ChatMessageItem } from './chat/ChatMessageItem';
 import { extractThinkAndContent, MarkdownMessage } from './chat/MarkdownMessage';
+import { ThinkingProcessCard } from './chat/ThinkingProcessCard';
 import {
   getSavedVoiceGender,
   saveVoiceGender,
@@ -159,7 +151,10 @@ export function ChatView({
   const [attachmentNotice, setAttachmentNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showParams, setShowParams] = useState(false);
-  const [expandedThink, setExpandedThink] = useState<Record<string, boolean>>({});
+  const [thinkDurations, setThinkDurations] = useState<Record<string, number>>({});
+  const streamStartRef = useRef<number | null>(null);
+  const lastThinkSecondsRef = useRef<number | null>(null);
+  const wasStreamingRef = useRef(false);
   const [artifactPreview, setArtifactPreview] = useState<{ language: string; code: string } | null>(
     null
   );
@@ -167,9 +162,12 @@ export function ChatView({
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [voiceGender, setVoiceGender] = useState<VoiceGender>(() => getSavedVoiceGender());
   const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>('');
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const prevMessageCountRef = useRef(messages.length);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const speechRef = useRef<SpeechController | null>(null);
 
@@ -178,9 +176,81 @@ export function ChatView({
     settings.openrouterKey.trim() || settings.veniceKey.trim() || settings.customBaseUrl.trim()
   );
 
+  const scrollToBottom = useCallback((smooth = false) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    isNearBottomRef.current = true;
+    setShowScrollToBottom(false);
+    if (smooth) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom <= 110;
+    isNearBottomRef.current = nearBottom;
+    setShowScrollToBottom((prev) => (prev === !nearBottom ? prev : !nearBottom));
+  }, []);
+
+  // Force scroll to bottom whenever a new message is added or streaming begins
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, streamingText, streamingToolSteps.length, streamingImages.length]);
+    const addedMessages = messages.length > prevMessageCountRef.current;
+    prevMessageCountRef.current = messages.length;
+
+    if (addedMessages || isStreaming) {
+      isNearBottomRef.current = true;
+      setShowScrollToBottom(false);
+      const id = window.requestAnimationFrame(() => {
+        const el = scrollContainerRef.current;
+        if (el) {
+          el.scrollTop = el.scrollHeight;
+        }
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, [messages.length, isStreaming]);
+
+  // Smooth zero-jitter per-frame auto-scroll while streaming if user is pinned to bottom
+  useEffect(() => {
+    if (!isStreaming || !isNearBottomRef.current) return;
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [
+    isStreaming,
+    streamingText,
+    streamingReasoning,
+    streamingToolSteps.length,
+    streamingImages.length,
+  ]);
+
+  // Measure thinking duration per turn so completed messages can display it
+  useEffect(() => {
+    if (isStreaming && !wasStreamingRef.current) {
+      streamStartRef.current = Date.now();
+      lastThinkSecondsRef.current = null;
+    }
+    if (isStreaming && streamingText.trim().length > 0 && lastThinkSecondsRef.current === null && streamStartRef.current) {
+      lastThinkSecondsRef.current = Math.max(0.2, (Date.now() - streamStartRef.current) / 1000);
+    }
+    if (!isStreaming && wasStreamingRef.current) {
+      const secs =
+        lastThinkSecondsRef.current ??
+        (streamStartRef.current ? Math.max(0.2, (Date.now() - streamStartRef.current) / 1000) : null);
+      const latest = messages[messages.length - 1];
+      if (secs !== null && latest?.role === 'assistant') {
+        setThinkDurations((prev) => ({ ...prev, [latest.id]: secs }));
+      }
+      streamStartRef.current = null;
+      lastThinkSecondsRef.current = null;
+    }
+    wasStreamingRef.current = isStreaming;
+  }, [isStreaming, streamingText, messages]);
 
   useEffect(() => {
     return () => {
@@ -245,48 +315,59 @@ export function ChatView({
     rec.start();
   }
 
-  function handleSelectVoiceGender(next: VoiceGender) {
+  const handleSelectVoiceGender = useCallback((next: VoiceGender) => {
     setVoiceGender(next);
     saveVoiceGender(next);
-    if (speakingMsgId) {
-      speechRef.current?.stop();
-      setSpeakingMsgId(null);
-      setActiveVoiceLabel('');
-    }
-  }
-
-  async function toggleSpeak(msgId: string, text: string) {
-    if (speakingMsgId === msgId) {
-      speechRef.current?.stop();
+    if (speechRef.current) {
+      speechRef.current.stop();
       speechRef.current = null;
       setSpeakingMsgId(null);
       setActiveVoiceLabel('');
-      return;
     }
-    speechRef.current?.stop();
-    speechRef.current = null;
-    setSpeakingMsgId(msgId);
-    setActiveVoiceLabel('');
+  }, []);
 
-    const controller = await speakNaturalSpanish({
-      text,
-      gender: voiceGender,
-      veniceApiKey: settings.veniceKey.trim() || undefined,
-      veniceModelId: settings.veniceKey.trim() ? 'tts-kokoro' : undefined,
-      appAccessToken: settings.appAccessToken,
-      onStatus: (status) => setActiveVoiceLabel(status),
-      onStart: (label) => setActiveVoiceLabel(label),
-      onEnd: () => {
+  const toggleSpeak = useCallback(
+    async (msgId: string, text: string) => {
+      if (speakingMsgId === msgId) {
+        speechRef.current?.stop();
+        speechRef.current = null;
         setSpeakingMsgId(null);
         setActiveVoiceLabel('');
-      },
-      onError: () => {
-        setSpeakingMsgId(null);
-        setActiveVoiceLabel('');
-      },
-    });
-    speechRef.current = controller;
-  }
+        return;
+      }
+      speechRef.current?.stop();
+      speechRef.current = null;
+      setSpeakingMsgId(msgId);
+      setActiveVoiceLabel('');
+
+      const controller = await speakNaturalSpanish({
+        text,
+        gender: voiceGender,
+        veniceApiKey: settings.veniceKey.trim() || undefined,
+        veniceModelId: settings.veniceKey.trim() ? 'tts-kokoro' : undefined,
+        appAccessToken: settings.appAccessToken,
+        onStatus: (status) => setActiveVoiceLabel(status),
+        onStart: (label) => setActiveVoiceLabel(label),
+        onEnd: () => {
+          setSpeakingMsgId(null);
+          setActiveVoiceLabel('');
+        },
+        onError: () => {
+          setSpeakingMsgId(null);
+          setActiveVoiceLabel('');
+        },
+      });
+      speechRef.current = controller;
+    },
+    [speakingMsgId, voiceGender, settings.veniceKey, settings.appAccessToken]
+  );
+
+  const handleToggleSpeak = useCallback(
+    (msgId: string, text: string) => {
+      void toggleSpeak(msgId, text);
+    },
+    [toggleSpeak]
+  );
 
   const maxInputChars = settings.maxInputChars ?? 12000;
   const maxAttachmentSizeMb = settings.maxAttachmentSizeMb ?? 4;
@@ -352,6 +433,8 @@ export function ChatView({
     const trimmed = input.trim();
     if ((!trimmed && attachments.length === 0) || isStreaming || isOverInputLimit) return;
     const attsToSend = attachments;
+    isNearBottomRef.current = true;
+    setShowScrollToBottom(false);
     setAttachmentNotice(null);
     setInput('');
     setAttachments([]);
@@ -365,11 +448,16 @@ export function ChatView({
     }
   }
 
-  async function copyMessage(id: string, text: string) {
-    await navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1500);
-  }
+  const copyMessage = useCallback((id: string, text: string) => {
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1500);
+    });
+  }, []);
+
+  const handleRegenerateClick = useCallback(() => {
+    void onRegenerateLast();
+  }, [onRegenerateLast]);
 
   function exportChatMarkdown() {
     if (messages.length === 0) return;
@@ -383,8 +471,14 @@ export function ChatView({
     );
   }
 
-  function renderMarkdownWithArtifacts(content: string) {
-    return <MarkdownMessage content={content} onPreviewArtifact={setArtifactPreview} />;
+  function renderMarkdownWithArtifacts(content: string, streaming = false) {
+    return (
+      <MarkdownMessage
+        content={content}
+        isStreaming={streaming}
+        onPreviewArtifact={setArtifactPreview}
+      />
+    );
   }
 
   const lastMessage = messages[messages.length - 1];
@@ -781,315 +875,116 @@ export function ChatView({
       ) : (
         /* ACTIVE CONVERSATION STATE */
         <>
-          <div className="relative z-10 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
-            <div className="mx-auto max-w-[820px] space-y-5">
+          <div
+            ref={scrollContainerRef}
+            onScroll={handleScroll}
+            className="relative z-10 flex-1 overflow-y-auto px-5 py-8 sm:px-8"
+          >
+            <div className="mx-auto max-w-[820px] space-y-9 pb-6">
               {messages.map((msg, idx) => {
-                const parsed =
-                  msg.role === 'assistant'
-                    ? extractThinkAndContent(msg.content, msg.reasoning)
-                    : { think: '', content: msg.content };
-                const thinkOpen = Boolean(expandedThink[msg.id]);
+                const resolvedModelName =
+                  textModels.find((m) => m.id === msg.modelId)?.name ||
+                  msg.resolvedModel ||
+                  msg.modelId ||
+                  'UnboundAI';
+                const isLatestAssistant = idx === messages.length - 1 && !isStreaming;
 
                 return (
-                  <div
+                  <ChatMessageItem
                     key={msg.id}
-                    className={`flex ${
-                      msg.role === 'user'
-                        ? 'animate-msg-user justify-end'
-                        : 'animate-msg-assistant justify-start'
-                    }`}
-                  >
-                    <div
-                      className={`group relative max-w-[88%] rounded-[20px] px-5 py-3.5 text-[15px] ${
-                        msg.role === 'user'
-                          ? 'rounded-br-[6px] bg-[#181B22] text-[#F5F2EB]'
-                          : 'rounded-bl-[6px] border border-white/[0.08] bg-[#0F1116] text-[#E4E4E7]'
-                      }`}
-                    >
-                      {msg.role === 'assistant' && (msg.resolvedModel || msg.modelId) && (
-                        <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] text-[#8B8B95]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#DEC08A]" />
-                          <span className="font-medium text-[#DEC08A]">
-                            {textModels.find((m) => m.id === msg.modelId)?.name ||
-                              msg.resolvedModel ||
-                              msg.modelId}
-                          </span>
-                          {msg.resolvedModel &&
-                            msg.resolvedModel !==
-                              textModels.find((m) => m.id === msg.modelId)?.apiModelId && (
-                              <span>({msg.resolvedModel})</span>
-                            )}
-                          {msg.provider && <span className="uppercase">· {msg.provider}</span>}
-                        </div>
-                      )}
-
-                      {msg.attachments && msg.attachments.length > 0 && (
-                        <div className="mb-2.5 flex flex-wrap gap-2">
-                          {msg.attachments.map((att) =>
-                            att.type === 'image' && att.dataUrl ? (
-                              <img
-                                key={att.id}
-                                src={att.dataUrl}
-                                alt={att.name}
-                                className="h-24 w-24 rounded-[12px] border border-white/10 object-cover"
-                              />
-                            ) : (
-                              <span
-                                key={att.id}
-                                className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/10 bg-[#08090C] px-2.5 py-1 text-[12px] text-[#D4D4D8]"
-                              >
-                                <FileText className="h-3.5 w-3.5 text-[#DEC08A]" />
-                                {att.name}
-                              </span>
-                            )
-                          )}
-                        </div>
-                      )}
-
-                      {msg.toolSteps && msg.toolSteps.length > 0 && (
-                        <div className="mb-2.5 flex flex-wrap gap-1.5">
-                          {msg.toolSteps.map((step) => (
-                            <span
-                              key={step.id}
-                              className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#D6B47C]/25 bg-[#D6B47C]/[0.08] px-3 py-1 font-mono text-[12px] text-[#DEC08A]"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              {step.label}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {parsed.think && (
-                        <div className="mb-3 rounded-[14px] border border-white/[0.08] bg-[#0B0D11]">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedThink((prev) => ({ ...prev, [msg.id]: !thinkOpen }))
-                            }
-                            className="flex w-full items-center justify-between px-3.5 py-2.5 text-[12px] font-medium text-[#A1A1AA] hover:text-[#F5F2EB]"
-                          >
-                            <span className="inline-flex items-center gap-1.5">
-                              <Brain className="h-3.5 w-3.5 text-[#DEC08A]" />
-                              Proceso de pensamiento
-                            </span>
-                            {thinkOpen ? (
-                              <ChevronDown className="h-3.5 w-3.5" />
-                            ) : (
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                          {thinkOpen && (
-                            <div className="whitespace-pre-wrap border-t border-white/[0.06] px-3.5 py-3 text-[13px] leading-relaxed text-[#A1A1AA]">
-                              {parsed.think}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {msg.generatedImages && msg.generatedImages.length > 0 && (
-                        <div className="mb-3 space-y-2.5">
-                          {msg.generatedImages.map((img) => (
-                            <div
-                              key={img.seed}
-                              className="relative overflow-hidden rounded-[18px] border border-white/[0.1] bg-[#050507]"
-                            >
-                              <img
-                                src={img.dataUrl}
-                                alt={img.prompt}
-                                className="max-h-96 w-full object-contain"
-                              />
-                              <a
-                                href={img.dataUrl}
-                                download={`unbound-agent-${img.seed}.png`}
-                                className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-[10px] border border-[#DEC08A]/35 bg-[#050507]/85 px-3 py-1.5 text-[12px] font-semibold text-[#DEC08A] backdrop-blur hover:bg-[#D6B47C] hover:text-[#050507]"
-                              >
-                                <Download className="h-3.5 w-3.5" /> Descargar PNG
-                              </a>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {msg.role === 'assistant' ? (
-                        renderMarkdownWithArtifacts(parsed.content)
-                      ) : (
-                        <p className="whitespace-pre-wrap leading-[1.6]">{parsed.content}</p>
-                      )}
-
-                      {msg.sources && msg.sources.length > 0 && (
-                        <div className="mt-3.5 border-t border-white/[0.07] pt-3">
-                          <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-[#8B8B95]">
-                            <Globe className="h-3 w-3 text-[#DEC08A]" /> Fuentes web
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {msg.sources.map((src, sIdx) => (
-                              <a
-                                key={src.url}
-                                href={src.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex max-w-[230px] items-center gap-1.5 truncate rounded-full border border-white/[0.08] bg-[#0B0D11] px-3 py-1 text-[12px] text-[#D4D4D8] transition hover:border-[#DEC08A]/40 hover:text-[#FAF0DA]"
-                                title={src.title}
-                              >
-                                <span className="font-mono text-[11px] text-[#DEC08A]">
-                                  [{sIdx + 1}]
-                                </span>
-                                <span className="truncate">{src.title}</span>
-                                <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />
-                              </a>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {msg.role === 'assistant' && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 opacity-0 transition group-hover:opacity-100">
-                          <button
-                            type="button"
-                            onClick={() => void copyMessage(msg.id, parsed.content)}
-                            className="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F5F2EB]"
-                          >
-                            {copiedId === msg.id ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-[#34D399]" /> Copiado
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" /> Copiar
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void toggleSpeak(msg.id, parsed.content)}
-                            className="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F5F2EB]"
-                          >
-                            {speakingMsgId === msg.id ? (
-                              <>
-                                <VolumeX className="h-3.5 w-3.5 text-[#DEC08A]" /> Detener
-                                {activeVoiceLabel && (
-                                  <span className="hidden text-[11px] text-[#DEC08A]/80 sm:inline">
-                                    · {activeVoiceLabel}
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 className="h-3.5 w-3.5" /> Escuchar
-                              </>
-                            )}
-                          </button>
-                          <div className="inline-flex items-center rounded-[8px] border border-white/[0.08] bg-white/[0.03] p-0.5 text-[11px]">
-                            <button
-                              type="button"
-                              onClick={() => handleSelectVoiceGender('female')}
-                              className={`rounded-[6px] px-2 py-0.5 font-medium transition ${
-                                voiceGender === 'female'
-                                  ? 'bg-[#DEC08A]/20 text-[#FAF0DA]'
-                                  : 'text-[#8B8B95] hover:text-[#F5F2EB]'
-                              }`}
-                            >
-                              Mujer MX
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleSelectVoiceGender('male')}
-                              className={`rounded-[6px] px-2 py-0.5 font-medium transition ${
-                                voiceGender === 'male'
-                                  ? 'bg-[#DEC08A]/20 text-[#FAF0DA]'
-                                  : 'text-[#8B8B95] hover:text-[#F5F2EB]'
-                              }`}
-                            >
-                              Hombre MX
-                            </button>
-                          </div>
-                          {idx === messages.length - 1 && canRegenerate && (
-                            <button
-                              type="button"
-                              onClick={() => void onRegenerateLast()}
-                              className="inline-flex items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F5F2EB]"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" /> Regenerar
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                    msg={msg}
+                    resolvedModelName={resolvedModelName}
+                    activeCharacter={activeCharacter}
+                    thinkDuration={thinkDurations[msg.id]}
+                    isLatestAssistant={isLatestAssistant}
+                    canRegenerate={idx === messages.length - 1 && canRegenerate}
+                    isCopied={copiedId === msg.id}
+                    isSpeaking={speakingMsgId === msg.id}
+                    voiceGender={voiceGender}
+                    activeVoiceLabel={speakingMsgId === msg.id ? activeVoiceLabel : ''}
+                    onCopy={copyMessage}
+                    onToggleSpeak={handleToggleSpeak}
+                    onSelectVoiceGender={handleSelectVoiceGender}
+                    onRegenerateLast={handleRegenerateClick}
+                    onPreviewArtifact={setArtifactPreview}
+                  />
                 );
               })}
 
+              {/* LIVE STREAMING & THINKING ASSISTANT TURN (Gemini + Grok + AI Studio style) */}
               {isStreaming && (
-                <div className="animate-msg-assistant flex justify-start">
-                  <div className="max-w-[88%] rounded-[20px] rounded-bl-[6px] border border-white/[0.08] bg-[#0F1116] px-5 py-3.5 text-[15px] text-[#E4E4E7]">
-                    {streamingModelInfo && (
-                      <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] text-[#8B8B95]">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#DEC08A]" />
-                        <span className="font-medium text-[#DEC08A]">
-                          {streamingModelInfo.name}
+                <article className="animate-msg-assistant w-full">
+                  <div className="mb-3 flex items-center gap-2.5">
+                    <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#DEC08A]/45 bg-[#11131A] shadow-[0_0_16px_rgba(222,192,138,0.22)]">
+                      <span className="animate-thinking-ring absolute inset-0 rounded-full border border-[#DEC08A]/40" />
+                      {activeCharacter?.avatarDataUrl ? (
+                        <img
+                          src={activeCharacter.avatarDataUrl}
+                          alt={activeCharacter.name}
+                          className="h-full w-full rounded-full object-cover"
+                        />
+                      ) : activeCharacter ? (
+                        <span className="text-[13px]">{activeCharacter.avatarEmoji}</span>
+                      ) : (
+                        <UnboundLogo size={16} />
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="font-display text-[14px] font-semibold tracking-[-0.01em] text-[#FAF0DA]">
+                        {activeCharacter
+                          ? activeCharacter.name
+                          : streamingModelInfo?.name ||
+                            textModels.find((m) => m.id === modelId)?.name ||
+                            'UnboundAI'}
+                      </span>
+                      {streamingModelInfo?.provider && (
+                        <span className="rounded-full border border-[#DEC08A]/25 bg-[#DEC08A]/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#DEC08A]">
+                          {streamingModelInfo.provider}
                         </span>
-                        <span>({streamingModelInfo.apiModelId})</span>
-                        <span className="uppercase">· {streamingModelInfo.provider}</span>
-                      </div>
-                    )}
-                    {streamingToolSteps.length > 0 && (
-                      <div className="mb-2.5 flex flex-wrap gap-1.5">
-                        {streamingToolSteps.map((step) => (
-                          <span
-                            key={step.id}
-                            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#D6B47C]/25 bg-[#D6B47C]/[0.08] px-3 py-1 font-mono text-[12px] text-[#DEC08A]"
-                          >
-                            {step.status === 'running' ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                            )}
-                            {step.label}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  </div>
 
-                    {liveParsed.think && (
-                      <div className="mb-2.5 rounded-[14px] border border-white/[0.08] bg-[#0B0D11] px-3.5 py-2.5 text-[13px] text-[#A1A1AA]">
-                        <div className="mb-1 inline-flex items-center gap-1.5 font-medium text-[#DEC08A]">
-                          <Brain className="h-3.5 w-3.5 animate-pulse" /> Razonando…
-                        </div>
-                        <p className="line-clamp-3 whitespace-pre-wrap">{liveParsed.think}</p>
-                      </div>
-                    )}
+                  <div className="pl-0 sm:pl-9">
+                    <ThinkingProcessCard
+                      isLive={true}
+                      hasContent={Boolean(liveParsed.content)}
+                      thinkText={liveParsed.think}
+                      toolSteps={streamingToolSteps}
+                      sources={streamingSources}
+                      modelLabel={
+                        streamingModelInfo?.name ||
+                        textModels.find((m) => m.id === modelId)?.name
+                      }
+                      provider={streamingModelInfo?.provider}
+                      agentMode={agentMode}
+                      webSearchEnabled={webSearchEnabled}
+                    />
 
                     {streamingImages.length > 0 && (
-                      <div className="mb-3 space-y-2">
+                      <div className="mb-4 space-y-3">
                         {streamingImages.map((img) => (
                           <img
                             key={img.seed}
                             src={img.dataUrl}
                             alt={img.prompt}
-                            className="max-h-96 w-full rounded-[16px] border border-white/10 object-contain"
+                            className="max-h-[420px] w-full rounded-[18px] border border-white/10 object-contain"
                           />
                         ))}
                       </div>
                     )}
 
-                    {streamingSources.length > 0 && streamingToolSteps.length === 0 && (
-                      <div className="mb-2 flex items-center gap-1.5 text-[12px] text-[#DEC08A]">
-                        <Globe className="h-3.5 w-3.5" />
-                        <span>{streamingSources.length} fuentes web encontradas</span>
+                    {liveParsed.content && (
+                      <div className="relative">
+                        {renderMarkdownWithArtifacts(liveParsed.content, true)}
+                        <span
+                          className="gemini-stream-caret mt-1.5"
+                          aria-label="Generando respuesta"
+                        />
                       </div>
                     )}
-
-                    {liveParsed.content ? (
-                      renderMarkdownWithArtifacts(liveParsed.content)
-                    ) : (
-                      <span className="inline-flex items-center gap-2 text-[13px] text-[#A1A1AA]">
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-[#DEC08A]" />
-                        {agentMode ? 'Ejecutando agente…' : 'Pensando…'}
-                      </span>
-                    )}
                   </div>
-                </div>
+                </article>
               )}
 
               {error && (
@@ -1108,11 +1003,24 @@ export function ChatView({
                 </div>
               )}
 
-              <div ref={bottomRef} />
             </div>
           </div>
 
-          <div className="relative z-10 px-5 pb-5 pt-2 sm:px-8">{composerCard}</div>
+          <div className="relative z-10 px-5 pb-5 pt-2 sm:px-8">
+            {showScrollToBottom && (
+              <div className="pointer-events-none absolute -top-11 left-0 right-0 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => scrollToBottom(true)}
+                  className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#12141C]/95 px-3.5 py-1.5 text-[12px] font-medium text-[#F5F2EB] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur transition hover:border-[#DEC08A]/45 hover:text-[#FAF0DA]"
+                >
+                  <ArrowDown className="h-3.5 w-3.5 text-[#DEC08A]" />
+                  <span>Ir al final</span>
+                </button>
+              </div>
+            )}
+            {composerCard}
+          </div>
         </>
       )}
 

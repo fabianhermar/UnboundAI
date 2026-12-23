@@ -534,10 +534,15 @@
   }
 }
 
-/* Clean markdown styling inside chat bubbles */
+/* Clean editorial markdown styling for AI responses (Gemini / Claude style) */
+.prose-chat {
+  color: #E8E6DF;
+  font-size: 0.96875rem;
+  line-height: 1.76;
+}
 .prose-chat p {
-  margin-bottom: 0.7rem;
-  line-height: 1.68;
+  margin-bottom: 0.85rem;
+  line-height: 1.76;
 }
 .prose-chat p:last-child {
   margin-bottom: 0;
@@ -548,13 +553,113 @@
 .prose-chat h4 {
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #f4f4f5;
-  margin-top: 0.95rem;
-  margin-bottom: 0.45rem;
+  letter-spacing: -0.025em;
+  color: #FAF8F3;
+  margin-top: 1.25rem;
+  margin-bottom: 0.55rem;
+}
+.prose-chat h1 {
+  font-size: 1.35rem;
+}
+.prose-chat h2 {
+  font-size: 1.18rem;
 }
 .prose-chat h3 {
   font-size: 1.05rem;
+}
+
+/* Grok / AI Studio / ChatGPT thinking shimmer & orbital animations */
+@keyframes thinking-shimmer {
+  0% {
+    background-position: 180% 50%;
+  }
+  100% {
+    background-position: -180% 50%;
+  }
+}
+
+.thinking-shimmer-text {
+  background: linear-gradient(
+    90deg,
+    #8B8B95 0%,
+    #B4B4BC 32%,
+    #FAF0DA 50%,
+    #DEC08A 58%,
+    #8B8B95 85%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: thinking-shimmer 2.4s linear infinite;
+}
+
+@keyframes thinking-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-thinking-orbit {
+  animation: thinking-orbit 3.2s linear infinite;
+}
+
+@keyframes thinking-pulse-ring {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.95;
+  }
+}
+
+.animate-thinking-ring {
+  animation: thinking-pulse-ring 1.9s ease-in-out infinite;
+}
+
+/* Gemini-style smooth streaming reveal & caret */
+@keyframes stream-block-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.prose-chat-streaming > *:last-child {
+  animation: stream-block-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes gemini-caret-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 12px rgba(222, 192, 138, 0.75);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+    box-shadow: 0 0 4px rgba(222, 192, 138, 0.25);
+  }
+}
+
+.gemini-stream-caret {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #FAF0DA, #D6B47C);
+  vertical-align: middle;
+  animation: gemini-caret-pulse 1.05s ease-in-out infinite;
 }
 .prose-chat ul,
 .prose-chat ol {

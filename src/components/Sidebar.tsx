@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, ViewTransition } from 'react';
+import { memo, useState, ViewTransition } from 'react';
 import Link from 'next/link';
 import {
   MessageSquare,
@@ -48,7 +48,7 @@ const NAV_ITEMS: Array<{
   { id: 'characters', label: 'Minds', icon: User },
 ];
 
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   activeTab,
   onTabChange,
   conversations,
@@ -77,9 +77,9 @@ export function Sidebar({
     );
 
   return (
-    <aside className="flex h-full w-[264px] shrink-0 flex-col gap-[22px] border-r border-white/[0.07] bg-[#0B0D11] px-4 pb-[18px] pt-[22px] text-[#F5F2EB] select-none">
+    <aside className="flex h-full w-[264px] shrink-0 flex-col gap-3.5 overflow-hidden border-r border-white/[0.07] bg-[#0B0D11] px-3.5 pb-3.5 pt-4 text-[#F5F2EB] select-none">
       {/* Brand Header */}
-      <div className="flex items-center justify-between px-1.5">
+      <div className="flex shrink-0 items-center justify-between px-1.5">
         <Link
           href="/"
           transitionTypes={['nav-back']}
@@ -87,13 +87,13 @@ export function Sidebar({
           className="inline-flex items-center gap-2.5 text-[#F5F2EB] transition-opacity hover:opacity-90"
         >
           {onCloseMobile ? (
-            <UnboundLogo size={28} />
+            <UnboundLogo size={26} />
           ) : (
             <ViewTransition name="unbound-brand" share="morph" default="none">
-              <UnboundLogo size={28} />
+              <UnboundLogo size={26} />
             </ViewTransition>
           )}
-          <span className="font-display text-[21px] font-semibold tracking-[-0.03em]">
+          <span className="font-display text-[20px] font-semibold tracking-[-0.03em]">
             UnboundAI
           </span>
         </Link>
@@ -118,15 +118,15 @@ export function Sidebar({
           onNewChat();
           onCloseMobile?.();
         }}
-        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[#D6B47C] px-4 py-[13px] text-[15px] font-semibold text-[#050507] transition-colors hover:bg-[#DEC08A]"
+        className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[13px] bg-[#D6B47C] px-4 py-2.5 text-[14px] font-semibold text-[#050507] transition-colors hover:bg-[#DEC08A]"
       >
-        <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
+        <Plus className="h-[17px] w-[17px]" strokeWidth={2.2} aria-hidden="true" />
         <span>Nuevo chat</span>
       </button>
 
       {/* ESPACIO Module Navigation */}
-      <nav aria-label="Módulos del workspace" className="flex flex-col gap-1">
-        <span className="px-2.5 pb-2 font-mono text-[12px] tracking-[0.12em] text-[#8B8B95]">
+      <nav aria-label="Módulos del workspace" className="flex shrink-0 flex-col gap-0.5">
+        <span className="px-2.5 pb-1 font-mono text-[11px] tracking-[0.12em] text-[#8B8B95]">
           ESPACIO
         </span>
         {NAV_ITEMS.map((item) => {
@@ -140,13 +140,13 @@ export function Sidebar({
                 onTabChange(item.id);
                 onCloseMobile?.();
               }}
-              className={`flex w-full cursor-pointer items-center gap-3 rounded-[12px] border px-3 py-[11px] text-[15px] font-medium transition-colors ${
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-[11px] border px-2.5 py-2 text-[14px] font-medium transition-colors ${
                 isActive
                   ? 'border-[#DEC08A]/20 bg-[#DEC08A]/[0.08] text-[#FAF0DA]'
                   : 'border-transparent bg-transparent text-[#B4B4BC] hover:bg-white/[0.04] hover:text-[#F5F2EB]'
               }`}
             >
-              <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={1.7} aria-hidden="true" />
+              <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.7} aria-hidden="true" />
               <span>{item.label}</span>
             </button>
           );
@@ -154,11 +154,11 @@ export function Sidebar({
       </nav>
 
       {/* CARPETAS */}
-      <div className="flex flex-col gap-3">
-        <span className="px-2.5 font-mono text-[12px] tracking-[0.12em] text-[#8B8B95]">
+      <div className="flex shrink-0 flex-col gap-2">
+        <span className="px-2.5 font-mono text-[11px] tracking-[0.12em] text-[#8B8B95]">
           CARPETAS
         </span>
-        <div className="flex flex-wrap gap-1.5 px-1">
+        <div className="flex flex-wrap gap-1 px-1">
           {(['Todas', ...CHAT_FOLDERS] as const).map((f) => {
             const active = selectedFolder === f;
             return (
@@ -166,7 +166,7 @@ export function Sidebar({
                 key={f}
                 type="button"
                 onClick={() => setSelectedFolder(f)}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-[13px] transition-colors ${
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[12px] transition-colors ${
                   active
                     ? 'bg-[#F5F2EB] font-medium text-[#050507]'
                     : 'border border-white/[0.12] text-[#C9C9D0] hover:border-white/25 hover:text-[#F5F2EB]'
@@ -180,9 +180,11 @@ export function Sidebar({
       </div>
 
       {/* CHATS */}
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex items-center justify-between px-2.5">
-          <span className="font-mono text-[12px] tracking-[0.12em] text-[#8B8B95]">CHATS</span>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden border-t border-white/[0.06] pt-3">
+        <div className="flex shrink-0 items-center justify-between px-2.5">
+          <span className="font-mono text-[11px] tracking-[0.12em] text-[#8B8B95]">
+            CHATS{conversations.length > 0 ? ` (${filteredConvs.length})` : ''}
+          </span>
           {conversations.length > 3 && (
             <div className="flex items-center gap-1 rounded-[8px] border border-white/[0.08] bg-white/[0.03] px-2 py-0.5">
               <Search className="h-3 w-3 text-[#8B8B95]" />
@@ -196,13 +198,13 @@ export function Sidebar({
           )}
         </div>
 
-        <div className="flex-1 space-y-1 overflow-y-auto px-1">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-1">
           {filteredConvs.length === 0 ? (
-            <div className="flex flex-col gap-2 rounded-[16px] border border-dashed border-white/[0.15] px-4 py-5">
-              <span className="text-[14px] font-medium text-[#D4D4D8]">
+            <div className="flex flex-col gap-1.5 rounded-[14px] border border-dashed border-white/[0.15] px-3.5 py-3.5">
+              <span className="text-[13px] font-medium text-[#D4D4D8]">
                 Aún no hay conversaciones
               </span>
-              <span className="text-[13px] leading-[1.55] text-[#A1A1AA]">
+              <span className="text-[12px] leading-[1.5] text-[#A1A1AA]">
                 Tus chats se guardan solo en este navegador. Empieza uno nuevo o prueba un Mind.
               </span>
             </div>
@@ -280,28 +282,20 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Bottom Privacy Badge + API Keys */}
-      <div className="mt-auto flex flex-col gap-3">
-        <div className="flex items-center gap-2.5 rounded-[14px] border border-[#34D399]/20 bg-[#34D399]/[0.07] px-3.5 py-3">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#34D399]" aria-hidden="true" />
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[13px] font-semibold text-[#6EE7B7]">Modo privado</span>
-            <span className="text-[12px] text-[#A1A1AA]">Local-first · BYOK</span>
-          </div>
-        </div>
-
+      {/* Bottom API Keys */}
+      <div className="shrink-0 border-t border-white/[0.06] pt-2.5">
         <button
           type="button"
           onClick={() => {
             onOpenSettings();
             onCloseMobile?.();
           }}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-[12px] px-3 py-[11px] text-[14px] font-medium text-[#D4D4D8] transition-colors hover:bg-white/[0.05] hover:text-[#F5F2EB]"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-[11px] px-3 py-2 text-[14px] font-medium text-[#D4D4D8] transition-colors hover:bg-white/[0.05] hover:text-[#F5F2EB]"
         >
-          <KeyRound className="h-[18px] w-[18px] shrink-0" strokeWidth={1.7} aria-hidden="true" />
+          <KeyRound className="h-[17px] w-[17px] shrink-0" strokeWidth={1.7} aria-hidden="true" />
           <span>API y claves</span>
         </button>
       </div>
     </aside>
   );
-}
+});

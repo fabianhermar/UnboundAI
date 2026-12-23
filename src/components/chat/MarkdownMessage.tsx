@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Check, Copy, Play } from 'lucide-react';
@@ -90,12 +90,17 @@ function CodeBlockCard({
 
 interface MarkdownMessageProps {
   content: string;
+  isStreaming?: boolean;
   onPreviewArtifact: (artifact: { language: string; code: string }) => void;
 }
 
-export function MarkdownMessage({ content, onPreviewArtifact }: MarkdownMessageProps) {
+export const MarkdownMessage = memo(function MarkdownMessage({
+  content,
+  isStreaming = false,
+  onPreviewArtifact,
+}: MarkdownMessageProps) {
   return (
-    <div className="prose-chat">
+    <div className={`prose-chat ${isStreaming ? 'prose-chat-streaming' : ''}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -181,4 +186,4 @@ export function MarkdownMessage({ content, onPreviewArtifact }: MarkdownMessageP
       </ReactMarkdown>
     </div>
   );
-}
+});
