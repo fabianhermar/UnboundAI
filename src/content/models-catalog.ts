@@ -29,6 +29,7 @@ const MODALITY_LABELS: Record<ModelModality, string> = {
   image: 'Imagen',
   video: 'Video',
   audio: 'Audio',
+  rag: 'RAG y Embeddings',
 };
 
 /**
@@ -54,6 +55,11 @@ function sanitizePublicDescription(model: AIModel): string {
   if (model.isFree && model.provider === 'pollinations' && model.modality === 'video') {
     return 'Previsualización de fotogramas de video disponible sin configurar clave de API.';
   }
+  if (model.isFree && model.provider === 'openrouter' && model.modality === 'rag') {
+    return model.subType === 'rerank'
+      ? 'Modelo de reordenamiento semántico para RAG (/api/v1/rerank) disponible sin costo en OpenRouter.'
+      : 'Modelo de embeddings vectoriales para búsqueda semántica y RAG (/api/v1/embeddings) disponible sin costo en OpenRouter.';
+  }
   if (model.isFree && model.provider === 'openrouter') {
     return 'Modelo disponible sin costo de consumo a través de una cuenta gratuita de OpenRouter.';
   }
@@ -78,6 +84,8 @@ function buildCapabilities(model: AIModel): string[] {
   if (model.subType === 'transcription') caps.push('Voz a texto');
   if (model.subType === 'music') caps.push('Música');
   if (model.subType === 'sfx') caps.push('Efectos de sonido');
+  if (model.subType === 'embeddings') caps.push('Embeddings');
+  if (model.subType === 'rerank') caps.push('Rerank');
   return caps;
 }
 
@@ -110,5 +118,6 @@ export const PUBLIC_CATALOG_STATS = {
     image: PUBLIC_MODELS.filter((m) => m.modality === 'image').length,
     video: PUBLIC_MODELS.filter((m) => m.modality === 'video').length,
     audio: PUBLIC_MODELS.filter((m) => m.modality === 'audio').length,
+    rag: PUBLIC_MODELS.filter((m) => m.modality === 'rag').length,
   },
 } as const;

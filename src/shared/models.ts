@@ -2,7 +2,7 @@ export type ProviderId = 'demo' | 'openrouter' | 'venice' | 'custom' | 'pollinat
 
 export type PrivacyLevel = 'private' | 'anonymized' | 'e2ee' | 'local';
 export type CensorshipLevel = 'uncensored' | 'aligned';
-export type ModelModality = 'text' | 'image' | 'video' | 'audio';
+export type ModelModality = 'text' | 'image' | 'video' | 'audio' | 'rag';
 export type ModelTier = 'all_users' | 'pro' | 'pro_plus' | 'max' | 'unknown';
 
 export type ModelMaker =
@@ -63,7 +63,7 @@ export interface AIModel {
   contextWindow?: string;
   /** Human-readable pricing label, e.g. "$0.20 / $0.90" or "$0.01/img" */
   pricing?: string;
-  /** Sub-type for media models: generation, edit, upscale, text-to-video, image-to-video, reference-to-video, video-to-video, tts, music, sfx, transcription */
+  /** Sub-type for media/RAG models: generation, edit, upscale, text-to-video, image-to-video, reference-to-video, video-to-video, tts, music, sfx, transcription, embeddings, rerank */
   subType?: string;
   docUrl?: string;
   description: string;
@@ -290,6 +290,48 @@ export const OPENROUTER_TEXT_MODELS: AIModel[] = [
     badge: 'Gratis',
   },
   {
+    id: 'openrouter:text:nvidia/nemotron-3.5-super-vl:free',
+    apiModelId: 'nvidia/nemotron-3.5-super-vl:free',
+    name: 'NVIDIA Nemotron 3.5 Super VL',
+    provider: 'openrouter',
+    maker: 'nvidia',
+    modality: 'text',
+    censorship: 'aligned',
+    privacy: 'anonymized',
+    tier: 'all_users',
+    isFree: true,
+    openrouterModelId: 'nvidia/nemotron-3.5-super-vl:free',
+    supportsVision: true,
+    supportsCode: true,
+    supportsReasoning: true,
+    contextWindow: '1M',
+    pricing: '$0',
+    docUrl: 'https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free',
+    description:
+      'Modelo multimodal avanzado de NVIDIA con 1M de contexto: texto, visión, análisis de video, razonamiento y herramientas. Gratis ($0) en OpenRouter.',
+    badge: 'Gratis',
+  },
+  {
+    id: 'openrouter:text:nvidia/nemotron-3.5-lightning:free',
+    apiModelId: 'nvidia/nemotron-3.5-lightning:free',
+    name: 'NVIDIA Nemotron 3.5 Lightning',
+    provider: 'openrouter',
+    maker: 'nvidia',
+    modality: 'text',
+    censorship: 'aligned',
+    privacy: 'anonymized',
+    tier: 'all_users',
+    isFree: true,
+    openrouterModelId: 'nvidia/nemotron-3.5-lightning:free',
+    supportsCode: true,
+    contextWindow: '1M',
+    pricing: '$0',
+    docUrl: 'https://openrouter.ai/nvidia/nemotron-3.5-lightning:free',
+    description:
+      'Inferencia ultrarrápida con 1M de contexto y soporte de herramientas/agente para respuestas instantáneas. Gratis ($0) en OpenRouter.',
+    badge: 'Gratis',
+  },
+  {
     id: 'openrouter:text:nvidia/nemotron-3-ultra-550b-a55b:free',
     apiModelId: 'nvidia/nemotron-3-ultra-550b-a55b:free',
     name: 'NVIDIA Nemotron 3 Ultra 550B',
@@ -305,14 +347,15 @@ export const OPENROUTER_TEXT_MODELS: AIModel[] = [
     supportsReasoning: true,
     contextWindow: '1M',
     pricing: '$0',
+    docUrl: 'https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free',
     description:
-      'Modelo frontera de 550B con 1M de contexto para ingeniería, análisis largo y razonamiento. Gratis ($0) en OpenRouter.',
+      'Modelo frontera de 550B con 1M de contexto para ingeniería, razonamiento complejo y uso de herramientas. Gratis ($0) en OpenRouter.',
     badge: 'Gratis',
   },
   {
     id: 'openrouter:text:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
     apiModelId: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
-    name: 'NVIDIA Nemotron 3 Nano Omni Reasoning',
+    name: 'NVIDIA Nemotron 3 Nano Omni',
     provider: 'openrouter',
     maker: 'nvidia',
     modality: 'text',
@@ -322,10 +365,13 @@ export const OPENROUTER_TEXT_MODELS: AIModel[] = [
     isFree: true,
     openrouterModelId: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
     supportsVision: true,
+    supportsCode: true,
     supportsReasoning: true,
     contextWindow: '256K',
     pricing: '$0',
-    description: 'Razonamiento rápido (<think>) con entrada multimodal. Gratis ($0) en OpenRouter.',
+    docUrl: 'https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+    description:
+      'Razonamiento ágil (<think>) con entrada multimodal (texto + visión) y herramientas en 256K de contexto. Gratis ($0) en OpenRouter.',
     badge: 'Gratis',
   },
   {
@@ -648,11 +694,77 @@ export const AUDIO_MODELS: AIModel[] = [
   ...VENICE_AUDIO_MODELS,
 ];
 
+export const OPENROUTER_RAG_MODELS: AIModel[] = [
+  {
+    id: 'openrouter:rag:nvidia/nemotron-3.5-embed-8b:free',
+    apiModelId: 'nvidia/nemotron-3.5-embed-8b:free',
+    name: 'NVIDIA Nemotron 3.5 Embed 8B',
+    provider: 'openrouter',
+    maker: 'nvidia',
+    modality: 'rag',
+    subType: 'embeddings',
+    censorship: 'aligned',
+    privacy: 'anonymized',
+    tier: 'all_users',
+    isFree: true,
+    openrouterModelId: 'nvidia/nemotron-3.5-embed-8b:free',
+    contextWindow: '4096 dims',
+    pricing: '$0',
+    docUrl: 'https://openrouter.ai/nvidia/nemotron-3.5-embed-8b:free',
+    description:
+      'Embeddings vectoriales de alta precisión (4096 dimensiones) vía /api/v1/embeddings para búsqueda semántica y pipelines RAG. Gratis ($0).',
+    badge: 'Gratis',
+  },
+  {
+    id: 'openrouter:rag:nvidia/nemotron-3.5-embed-1b:free',
+    apiModelId: 'nvidia/nemotron-3.5-embed-1b:free',
+    name: 'NVIDIA Nemotron 3.5 Embed 1B',
+    provider: 'openrouter',
+    maker: 'nvidia',
+    modality: 'rag',
+    subType: 'embeddings',
+    censorship: 'aligned',
+    privacy: 'anonymized',
+    tier: 'all_users',
+    isFree: true,
+    openrouterModelId: 'nvidia/nemotron-3.5-embed-1b:free',
+    contextWindow: '2048 dims',
+    pricing: '$0',
+    docUrl: 'https://openrouter.ai/nvidia/nemotron-3.5-embed-1b:free',
+    description:
+      'Embeddings ligeros y veloces (2048 dimensiones) vía /api/v1/embeddings para indexación rápida de documentos y RAG. Gratis ($0).',
+    badge: 'Gratis',
+  },
+  {
+    id: 'openrouter:rag:nvidia/nemotron-3.5-rerank-8b:free',
+    apiModelId: 'nvidia/nemotron-3.5-rerank-8b:free',
+    name: 'NVIDIA Nemotron 3.5 Rerank 8B',
+    provider: 'openrouter',
+    maker: 'nvidia',
+    modality: 'rag',
+    subType: 'rerank',
+    censorship: 'aligned',
+    privacy: 'anonymized',
+    tier: 'all_users',
+    isFree: true,
+    openrouterModelId: 'nvidia/nemotron-3.5-rerank-8b:free',
+    contextWindow: '32K',
+    pricing: '$0',
+    docUrl: 'https://openrouter.ai/nvidia/nemotron-3.5-rerank-8b:free',
+    description:
+      'Modelo de reordenamiento semántico (32K de contexto) vía /api/v1/rerank para priorizar los fragmentos más relevantes en RAG. Gratis ($0).',
+    badge: 'Gratis',
+  },
+];
+
+export const RAG_MODELS: AIModel[] = [...OPENROUTER_RAG_MODELS];
+
 export const ALL_MODELS: AIModel[] = [
   ...TEXT_MODELS,
   ...IMAGE_MODELS,
   ...VIDEO_MODELS,
   ...AUDIO_MODELS,
+  ...RAG_MODELS,
 ];
 
 export function getModelById(id: string): AIModel | undefined {
